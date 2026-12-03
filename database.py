@@ -38,6 +38,10 @@ async def _migrate(conn) -> None:
         "ALTER TABLE bookings ADD COLUMN feedback_status TEXT NOT NULL DEFAULT 'pending'",
         "ALTER TABLE bookings ADD COLUMN feedback_sent_at DATETIME",
         "ALTER TABLE bookings ADD COLUMN feedback_platforms TEXT",
+        # agency_registrations — table is auto-created by create_all, but add columns
+        # that might have been added after initial deployment
+        "ALTER TABLE agency_registrations ADD COLUMN reject_reason TEXT",
+        "ALTER TABLE agency_registrations ADD COLUMN billing_email TEXT",
     ]
     for sql in migrations:
         try:

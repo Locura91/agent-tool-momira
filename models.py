@@ -137,3 +137,36 @@ class Registration(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+
+class AgencyRegistration(Base):
+    """Agency registration request submitted via the public form on agentur.momira.travel."""
+
+    __tablename__ = "agency_registrations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+
+    agency_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    street: Mapped[str] = mapped_column(String(255), nullable=False)
+    city: Mapped[str] = mapped_column(String(120), nullable=False)
+    country: Mapped[str] = mapped_column(String(100), nullable=False)
+    contact_person: Mapped[str] = mapped_column(String(200), nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    whatsapp_number: Mapped[str | None] = mapped_column(String(40))
+    tax_number: Mapped[str | None] = mapped_column(String(80))
+    vat_id: Mapped[str | None] = mapped_column(String(40))
+    billing_email: Mapped[str | None] = mapped_column(String(254))
+
+    commercial_register_data: Mapped[str | None] = mapped_column(Text)
+
+    status: Mapped[str] = mapped_column(String(30), default="PENDING_REVIEW", nullable=False)
+    reject_reason: Mapped[str | None] = mapped_column(Text)
+    tc_agency_id: Mapped[str | None] = mapped_column(String(80))
+    agent_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("agents.id"))
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

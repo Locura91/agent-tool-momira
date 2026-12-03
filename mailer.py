@@ -281,6 +281,110 @@ Your Momira Travel Team
           text_body=text_body, from_addr=from_addr, cc=cc)
 
 
+def send_agency_registration_notification(
+    *,
+    agency_name: str,
+    contact_person: str,
+    email: str,
+    street: str,
+    city: str,
+    country: str,
+    whatsapp_number: str = "",
+    tax_number: str = "",
+    vat_id: str = "",
+    billing_email: str = "",
+    has_document: bool = False,
+    registration_id: str = "",
+) -> None:
+    """Notify info@momira.de about a new agency registration."""
+    to_addr = "info@momira.de"
+    from_addr = _cfg("SMTP_FROM") or _cfg("EMAIL_FROM") or _cfg("SMTP_USER") or "noreply@momira.travel"
+    subject = f"New Agency Registration: {agency_name} — {contact_person}"
+
+    html_body = f"""\
+<!DOCTYPE html><html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111827;max-width:600px;margin:0 auto;padding:24px;">
+<h2 style="color:#17a39b;margin-bottom:4px;">New Agency Registration</h2>
+<p style="color:#6b7280;margin-top:0;">A new agency has submitted a registration request.</p>
+<table style="width:100%;border-collapse:collapse;margin:16px 0;">
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;border-bottom:1px solid #e5e7eb;">Agency Name</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">{agency_name}</td></tr>
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;border-bottom:1px solid #e5e7eb;">Contact Person</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">{contact_person}</td></tr>
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;border-bottom:1px solid #e5e7eb;">Email</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;"><a href="mailto:{email}">{email}</a></td></tr>
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;border-bottom:1px solid #e5e7eb;">Address</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">{street}, {city}, {country}</td></tr>
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;border-bottom:1px solid #e5e7eb;">WhatsApp</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">{whatsapp_number or '—'}</td></tr>
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;border-bottom:1px solid #e5e7eb;">Tax Number</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">{tax_number or '—'}</td></tr>
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;border-bottom:1px solid #e5e7eb;">VAT ID</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">{vat_id or '—'}</td></tr>
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;border-bottom:1px solid #e5e7eb;">Billing Email</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">{billing_email or '—'}</td></tr>
+<tr><td style="padding:6px 12px;font-weight:600;color:#374151;">Commercial Register</td><td style="padding:6px 12px;">{'Uploaded' if has_document else 'Not provided'}</td></tr>
+</table>
+<p style="margin-top:16px;">Review this registration in the <a href="https://agent.momira.travel/admin" style="color:#17a39b;font-weight:600;">Admin Dashboard</a>.</p>
+</body></html>"""
+
+    text_body = f"""\
+New Agency Registration
+=======================
+Agency Name:      {agency_name}
+Contact Person:   {contact_person}
+Email:            {email}
+Address:          {street}, {city}, {country}
+WhatsApp:         {whatsapp_number or '—'}
+Tax Number:       {tax_number or '—'}
+VAT ID:           {vat_id or '—'}
+Billing Email:    {billing_email or '—'}
+Commercial Register: {'Uploaded' if has_document else 'Not provided'}
+
+Review this registration in the Admin Dashboard:
+https://agent.momira.travel/admin
+"""
+    _send(subject=subject, to_email=to_addr, html_body=html_body,
+          text_body=text_body, from_addr=from_addr)
+
+
+def send_agency_credentials_email(
+    *,
+    to_email: str,
+    agency_name: str,
+    contact_person: str,
+    login_email: str,
+    password: str,
+) -> None:
+    """Send login credentials to the newly approved agency."""
+    from_addr = _cfg("SMTP_FROM") or _cfg("EMAIL_FROM") or _cfg("SMTP_USER") or "noreply@momira.travel"
+    subject = f"Welcome to Momira Travel Agent Kit — {agency_name}"
+
+    html_body = f"""\
+<!DOCTYPE html><html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111827;max-width:560px;margin:0 auto;padding:24px;">
+<h2 style="color:#17a39b;">Welcome to the Momira Travel Agent Kit!</h2>
+<p>Dear {contact_person},</p>
+<p>Your agency <strong>{agency_name}</strong> has been approved. You can now log in and start using our tools.</p>
+<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:20px;margin:20px 0;">
+<p style="margin:0 0 8px;font-weight:700;">Your login credentials:</p>
+<p style="margin:0;">Email: <strong>{login_email}</strong></p>
+<p style="margin:0;">Password: <strong>{password}</strong></p>
+</div>
+<p><a href="https://agent.momira.travel" style="display:inline-block;padding:12px 24px;background:#17a39b;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Log in now</a></p>
+<p style="margin-top:16px;color:#6b7280;font-size:.85rem;">Please change your password after your first login. If you have any questions, contact us at <a href="mailto:info@momira.de" style="color:#17a39b;">info@momira.de</a>.</p>
+</body></html>"""
+
+    text_body = f"""\
+Welcome to the Momira Travel Agent Kit!
+
+Dear {contact_person},
+
+Your agency {agency_name} has been approved.
+
+Your login credentials:
+  Email:    {login_email}
+  Password: {password}
+
+Log in at: https://agent.momira.travel
+
+Please change your password after your first login.
+Contact: info@momira.de
+"""
+    _send(subject=subject, to_email=to_email, html_body=html_body,
+          text_body=text_body, from_addr=from_addr)
+
+
 def _smtp_send(msg: EmailMessage) -> None:
     host = _cfg("SMTP_HOST")
     port = int(_cfg("SMTP_PORT", "587"))

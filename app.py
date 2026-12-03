@@ -114,7 +114,7 @@ from auth import (
     verify_password,
 )
 from database import get_db, init_db
-from models import Agent, Registration
+from models import Agent, AgencyRegistration, Registration
 from schemas import (
     AgentProfile,
     GenerateRequest,
@@ -2372,6 +2372,267 @@ async def get_package_info(
         "price": pack.price or None,
         "currency": brand.currency,
     }
+
+
+# --------------------------------------------------------------------------
+# Agency Registration (public form + admin approval workflow)
+# --------------------------------------------------------------------------
+
+@app.get("/agency/register", response_class=HTMLResponse)
+async def agency_register_page():
+    with open("static/register-agency.html", encoding="utf-8") as f:
+        return f.read()
+
+
+@app.post("/agency/register")
+async def submit_agency_registration(
+    agency_name: str = Form(...),
+    street: str = Form(...),
+    city: str = Form(...),
+    country: str = Form(...),
+    contact_person: str = Form(...),
+    email: str = Form(...),
+    whatsapp_number: str = Form(""),
+    tax_number: str = Form(""),
+    vat_id: str = Form(""),
+    billing_email: str = Form(""),
+    commercial_register: UploadFile | None = File(None),
+    db: AsyncSession = Depends(get_db),
+):
+    existing = await db.execute(
+        select(AgencyRegistration).where(AgencyRegistration.email == email.strip())
+    )
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail="A registration with this email already exists.")
+
+    doc_data = None
+    if commercial_register and commercial_register.filename:
+        raw = await commercial_register.read()
+        if len(raw) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="File must be smaller than 10 MB.")
+        import base64
+        ct = commercial_register.content_type or "application/octet-stream"
+        doc_data = f"data:{ct};base64,{base64.b64encode(raw).decode()}"
+
+    reg = AgencyRegistration(
+        agency_name=agency_name.strip(),
+        street=street.strip(),
+        city=city.strip(),
+        country=country.strip(),
+        contact_person=contact_person.strip(),
+        email=email.strip(),
+        whatsapp_number=whatsapp_number.strip() or None,
+        tax_number=tax_number.strip() or None,
+        vat_id=vat_id.strip() or None,
+        billing_email=billing_email.strip() or None,
+        commercial_register_data=doc_data,
+    )
+    db.add(reg)
+    await db.commit()
+    await db.refresh(reg)
+
+    _loop = asyncio.get_running_loop()
+    try:
+        await _loop.run_in_executor(None, lambda: mailer.send_agency_registration_notification(
+            agency_name=reg.agency_name,
+            contact_person=reg.contact_person,
+            email=reg.email,
+            street=reg.street,
+            city=reg.city,
+            country=reg.country,
+            whatsapp_number=reg.whatsapp_number or "",
+            tax_number=reg.tax_number or "",
+            vat_id=reg.vat_id or "",
+            billing_email=reg.billing_email or "",
+            has_document=bool(doc_data),
+            registration_id=reg.id,
+        ))
+    except Exception as exc:
+        print(f"[mailer] agency registration notification failed: {exc}")
+
+    return HTMLResponse(content=_agency_thank_you_html(reg.agency_name, reg.contact_person), status_code=200)
+
+
+def _agency_thank_you_html(agency_name: str, contact_person: str) -> str:
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registration submitted</title>
+<style>
+  body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:#f9fafb;display:flex;align-items:center;justify-content:center;
+    min-height:100vh;margin:0;padding:1rem}}
+  .card{{background:#fff;border-radius:16px;padding:2.5rem 2rem;max-width:460px;
+    width:100%;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.07)}}
+  .check{{font-size:3rem;margin-bottom:1rem}}
+  h1{{font-size:1.4rem;font-weight:700;margin-bottom:.5rem;color:#111827}}
+  p{{color:#6b7280;font-size:.95rem;line-height:1.6;margin:.5rem 0}}
+  .highlight{{color:#17a39b;font-weight:600}}
+</style></head><body>
+<div class="card">
+  <div class="check">&#9989;</div>
+  <h1>Registration submitted!</h1>
+  <p>Thank you, <strong>{_html.escape(contact_person)}</strong>.</p>
+  <p>Your registration for <strong>{_html.escape(agency_name)}</strong> has been received
+  and is now under review.</p>
+  <p>We will send your login credentials to your email once your agency is approved.</p>
+  <p class="highlight">This usually takes 1–2 business days.</p>
+</div>
+</body></html>"""
+
+
+@app.get("/admin/agency-registrations")
+async def admin_list_agency_registrations(
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    result = await db.execute(
+        select(AgencyRegistration).order_by(AgencyRegistration.created_at.desc())
+    )
+    rows = result.scalars().all()
+    return [
+        {
+            "id": r.id,
+            "agency_name": r.agency_name,
+            "contact_person": r.contact_person,
+            "email": r.email,
+            "street": r.street,
+            "city": r.city,
+            "country": r.country,
+            "whatsapp_number": r.whatsapp_number,
+            "tax_number": r.tax_number,
+            "vat_id": r.vat_id,
+            "billing_email": r.billing_email,
+            "has_document": bool(r.commercial_register_data),
+            "status": r.status,
+            "reject_reason": r.reject_reason,
+            "tc_agency_id": r.tc_agency_id,
+            "agent_id": r.agent_id,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "reviewed_at": r.reviewed_at.isoformat() if r.reviewed_at else None,
+        }
+        for r in rows
+    ]
+
+
+@app.get("/admin/agency-registrations/{reg_id}/document")
+async def admin_get_registration_document(
+    reg_id: str,
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    result = await db.execute(select(AgencyRegistration).where(AgencyRegistration.id == reg_id))
+    reg = result.scalar_one_or_none()
+    if not reg or not reg.commercial_register_data:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    import base64
+    parts = reg.commercial_register_data.split(",", 1)
+    if len(parts) != 2:
+        raise HTTPException(status_code=500, detail="Invalid document data.")
+    meta, b64 = parts
+    ct = meta.split(":")[1].split(";")[0] if ":" in meta else "application/pdf"
+    raw = base64.b64decode(b64)
+    ext = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png"}.get(ct, "bin")
+    return Response(
+        content=raw,
+        media_type=ct,
+        headers={"Content-Disposition": f'attachment; filename="commercial-register-{reg.agency_name[:30]}.{ext}"'},
+    )
+
+
+@app.post("/admin/agency-registrations/{reg_id}/approve")
+async def admin_approve_agency(
+    reg_id: str,
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    from datetime import datetime as _dt, timezone as _tz
+    result = await db.execute(select(AgencyRegistration).where(AgencyRegistration.id == reg_id))
+    reg = result.scalar_one_or_none()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registration not found.")
+    if reg.status not in ("PENDING_REVIEW",):
+        raise HTTPException(status_code=400, detail=f"Cannot approve a registration with status '{reg.status}'.")
+
+    reg.status = "APPROVED_PROVISIONING"
+    reg.reviewed_at = _dt.now(_tz.utc)
+    await db.commit()
+
+    # TC provisioning is manual for now — admin enters TC Agency ID after creating it in TC
+    # Create the agent account with a generated password
+    import secrets
+    password = secrets.token_urlsafe(12)
+
+    existing = await db.execute(select(Agent).where(Agent.email == reg.email))
+    if existing.scalar_one_or_none():
+        reg.status = "ACTIVE"
+        await db.commit()
+        return {"ok": True, "message": "Agent account already exists for this email.", "status": "ACTIVE"}
+
+    agent = Agent(
+        email=reg.email,
+        password_hash=hash_password(password),
+        agency_name=reg.agency_name,
+        role="agent",
+    )
+    db.add(agent)
+    await db.commit()
+    await db.refresh(agent)
+
+    reg.agent_id = agent.id
+    reg.status = "ACTIVE"
+    await db.commit()
+
+    _loop = asyncio.get_running_loop()
+    try:
+        await _loop.run_in_executor(None, lambda: mailer.send_agency_credentials_email(
+            to_email=reg.email,
+            agency_name=reg.agency_name,
+            contact_person=reg.contact_person,
+            login_email=reg.email,
+            password=password,
+        ))
+    except Exception as exc:
+        print(f"[mailer] credentials email failed: {exc}")
+
+    return {"ok": True, "agent_id": agent.id, "status": "ACTIVE", "password_sent": True}
+
+
+@app.post("/admin/agency-registrations/{reg_id}/reject")
+async def admin_reject_agency(
+    reg_id: str,
+    reason: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    from datetime import datetime as _dt, timezone as _tz
+    result = await db.execute(select(AgencyRegistration).where(AgencyRegistration.id == reg_id))
+    reg = result.scalar_one_or_none()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registration not found.")
+    if reg.status not in ("PENDING_REVIEW",):
+        raise HTTPException(status_code=400, detail=f"Cannot reject a registration with status '{reg.status}'.")
+
+    reg.status = "REJECTED"
+    reg.reject_reason = reason.strip() or None
+    reg.reviewed_at = _dt.now(_tz.utc)
+    await db.commit()
+    return {"ok": True, "status": "REJECTED"}
+
+
+@app.post("/admin/agency-registrations/{reg_id}/set-tc-id")
+async def admin_set_tc_agency_id(
+    reg_id: str,
+    tc_agency_id: str = Form(...),
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    result = await db.execute(select(AgencyRegistration).where(AgencyRegistration.id == reg_id))
+    reg = result.scalar_one_or_none()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registration not found.")
+    reg.tc_agency_id = tc_agency_id.strip()
+    await db.commit()
+    return {"ok": True, "tc_agency_id": reg.tc_agency_id}
 
 
 # --------------------------------------------------------------------------

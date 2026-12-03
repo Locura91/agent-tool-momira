@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register your Agency — Momira Travel Agent Kit</title>
+  <style>
+    :root {
+      --brand: #17a39b;
+      --brand-dark: #128a81;
+      --ink: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f9fafb;
+      --white: #ffffff;
+      --red: #dc2626;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem;
+    }
+    .card {
+      background: var(--white); border: 1px solid var(--border); border-radius: 16px;
+      padding: 2.5rem 2rem; width: 100%; max-width: 540px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.06);
+    }
+    .logo { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.5rem; }
+    .logo img { height: 44px; width: 44px; border-radius: 50%; object-fit: contain; }
+    .logo-text { font-weight: 700; font-size: 1.1rem; }
+    h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: .3rem; }
+    .subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 1.8rem; }
+    .section { font-size: .85rem; font-weight: 700; color: var(--brand); margin: 1.5rem 0 .6rem; text-transform: uppercase; letter-spacing: .04em; }
+    label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .25rem; }
+    label .req { color: var(--red); }
+    input[type=text], input[type=email], input[type=tel], select {
+      width: 100%; padding: .6rem .85rem; border: 1px solid var(--border); border-radius: 8px;
+      font-size: .9rem; color: var(--ink); margin-bottom: .9rem; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--brand); }
+    .row { display: flex; gap: .75rem; }
+    .row > * { flex: 1; min-width: 0; }
+    .file-area {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 1.2rem;
+      text-align: center; color: var(--muted); font-size: .85rem; cursor: pointer;
+      margin-bottom: .9rem; transition: border-color .2s;
+    }
+    .file-area:hover { border-color: var(--brand); }
+    .file-area.has-file { border-color: var(--brand); color: var(--ink); }
+    .file-area input { display: none; }
+    .btn {
+      width: 100%; padding: .75rem; background: var(--brand); color: #fff;
+      font-size: 1rem; font-weight: 700; border: none; border-radius: 8px;
+      cursor: pointer; transition: background .15s; margin-top: .5rem;
+    }
+    .btn:hover { background: var(--brand-dark); }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .error {
+      background: #fef2f2; border: 1px solid #fca5a5; color: var(--red);
+      border-radius: 8px; padding: .6rem .9rem; font-size: .85rem;
+      margin-bottom: 1rem; display: none;
+    }
+    .login-link { text-align: center; margin-top: 1.2rem; font-size: .85rem; color: var(--muted); }
+    .login-link a { color: var(--brand); font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <img src="/static/momira-logo.png" alt="Momira Travel">
+    <span class="logo-text">Travel Agent Kit</span>
+  </div>
+  <h1>Register your Agency</h1>
+  <p class="subtitle">Fill in your details below. We'll review your application and send you login credentials.</p>
+
+  <div class="error" id="reg-error"></div>
+
+  <form id="reg-form" method="POST" action="/agency/register" enctype="multipart/form-data">
+    <div class="section">Agency Details</div>
+    <label>Agency Name <span class="req">*</span></label>
+    <input type="text" name="agency_name" required placeholder="e.g. Sunshine Travels GmbH">
+
+    <div class="row">
+      <div>
+        <label>Street &amp; Number <span class="req">*</span></label>
+        <input type="text" name="street" required placeholder="Musterstr. 12">
+      </div>
+      <div>
+        <label>City <span class="req">*</span></label>
+        <input type="text" name="city" required placeholder="Berlin">
+      </div>
+    </div>
+
+    <label>Country <span class="req">*</span></label>
+    <input type="text" name="country" required placeholder="Germany">
+
+    <div class="section">Contact Person</div>
+    <label>Full Name <span class="req">*</span></label>
+    <input type="text" name="contact_person" required placeholder="Max Mustermann">
+
+    <label>Email <span class="req">*</span></label>
+    <input type="email" name="email" required placeholder="max@sunshine-travels.com">
+
+    <label>WhatsApp Number</label>
+    <input type="tel" name="whatsapp_number" placeholder="+49 170 1234567">
+
+    <div class="section">Tax &amp; Legal</div>
+    <div class="row">
+      <div>
+        <label>Tax Number</label>
+        <input type="text" name="tax_number" placeholder="12/345/67890">
+      </div>
+      <div>
+        <label>VAT ID</label>
+        <input type="text" name="vat_id" placeholder="DE123456789">
+      </div>
+    </div>
+
+    <label>Commercial Register (PDF, JPG, PNG — max 10 MB)</label>
+    <div class="file-area" id="file-area" onclick="document.getElementById('file-input').click()">
+      <input type="file" name="commercial_register" id="file-input" accept=".pdf,.jpg,.jpeg,.png">
+      <span id="file-label">Click to upload or drag &amp; drop</span>
+    </div>
+
+    <div class="section">Billing (optional)</div>
+    <label>Billing Email</label>
+    <input type="email" name="billing_email" placeholder="billing@sunshine-travels.com">
+
+    <button type="submit" class="btn" id="submit-btn">Submit Registration</button>
+  </form>
+
+  <div class="login-link">
+    Already registered? <a href="/">Log in here</a>
+  </div>
+</div>
+
+<script>
+  const fileInput = document.getElementById('file-input');
+  const fileLabel = document.getElementById('file-label');
+  const fileArea = document.getElementById('file-area');
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) {
+      fileLabel.textContent = fileInput.files[0].name;
+      fileArea.classList.add('has-file');
+    } else {
+      fileLabel.textContent = 'Click to upload or drag & drop';
+      fileArea.classList.remove('has-file');
+    }
+  });
+
+  // Drag & drop
+  fileArea.addEventListener('dragover', e => { e.preventDefault(); fileArea.style.borderColor = 'var(--brand)'; });
+  fileArea.addEventListener('dragleave', () => { fileArea.style.borderColor = ''; });
+  fileArea.addEventListener('drop', e => {
+    e.preventDefault();
+    fileArea.style.borderColor = '';
+    if (e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      fileLabel.textContent = e.dataTransfer.files[0].name;
+      fileArea.classList.add('has-file');
+    }
+  });
+
+  document.getElementById('reg-form').addEventListener('submit', function(e) {
+    const btn = document.getElementById('submit-btn');
+    const err = document.getElementById('reg-error');
+    err.style.display = 'none';
+
+    const required = this.querySelectorAll('[required]');
+    for (const inp of required) {
+      if (!inp.value.trim()) {
+        e.preventDefault();
+        err.textContent = 'Please fill in all required fields.';
+        err.style.display = 'block';
+        inp.focus();
+        return;
+      }
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+  });
+</script>
+</body>
+</html>

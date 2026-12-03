@@ -85,6 +85,35 @@
   </div>
   <div class="msg" id="create-msg"></div>
 
+  <!-- Agency Registrations -->
+  <div class="section-title">Agency Registrations</div>
+  <table id="regs-table">
+    <thead>
+      <tr>
+        <th>Agency</th>
+        <th>Contact</th>
+        <th>Email</th>
+        <th>Country</th>
+        <th>Status</th>
+        <th>Submitted</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="regs-body">
+      <tr><td colspan="7" class="empty">Loading…</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Registration detail modal -->
+  <div id="reg-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;display:none;align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#fff;border-radius:16px;padding:2rem;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.15);">
+      <h3 style="margin-bottom:1rem;" id="modal-title">Registration Details</h3>
+      <div id="modal-body"></div>
+      <div style="margin-top:1.2rem;display:flex;gap:.5rem;flex-wrap:wrap;" id="modal-actions"></div>
+      <button class="action-btn" style="margin-top:1rem;" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
   <!-- Agents list -->
   <div class="section-title">All accounts</div>
   <table id="agents-table">
@@ -200,6 +229,135 @@
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
 
+  // --- Agency Registrations ---
+  let _regs = [];
+
+  async function loadRegistrations() {
+    const res = await api('GET', '/admin/agency-registrations');
+    if (!res) return;
+    _regs = await res.json();
+    const tbody = document.getElementById('regs-body');
+    if (!_regs.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">No registrations yet.</td></tr>';
+      return;
+    }
+    const statusPill = s => {
+      const cls = s === 'ACTIVE' ? 'agent' : s === 'REJECTED' ? 'inactive' : 'admin';
+      return `<span class="pill ${cls}">${s}</span>`;
+    };
+    tbody.innerHTML = _regs.map(r => `
+      <tr>
+        <td>${esc(r.agency_name)}</td>
+        <td>${esc(r.contact_person)}</td>
+        <td>${esc(r.email)}</td>
+        <td>${esc(r.country)}</td>
+        <td>${statusPill(r.status)}</td>
+        <td>${r.created_at ? r.created_at.slice(0,10) : '—'}</td>
+        <td><button class="action-btn" onclick="showReg('${r.id}')">View</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function showReg(id) {
+    const r = _regs.find(x => x.id === id);
+    if (!r) return;
+    document.getElementById('modal-title').textContent = r.agency_name;
+    document.getElementById('modal-body').innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:.88rem;">
+        <tr><td style="padding:4px 8px;font-weight:600;">Contact</td><td style="padding:4px 8px;">${esc(r.contact_person)}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Email</td><td style="padding:4px 8px;">${esc(r.email)}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Address</td><td style="padding:4px 8px;">${esc(r.street)}, ${esc(r.city)}, ${esc(r.country)}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">WhatsApp</td><td style="padding:4px 8px;">${esc(r.whatsapp_number || '—')}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Tax Number</td><td style="padding:4px 8px;">${esc(r.tax_number || '—')}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">VAT ID</td><td style="padding:4px 8px;">${esc(r.vat_id || '—')}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Billing Email</td><td style="padding:4px 8px;">${esc(r.billing_email || '—')}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Document</td><td style="padding:4px 8px;">${r.has_document ? '<a href="/admin/agency-registrations/'+r.id+'/document" target="_blank" style="color:var(--brand)">Download</a>' : '—'}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">TC Agency ID</td><td style="padding:4px 8px;">${esc(r.tc_agency_id || '—')}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Status</td><td style="padding:4px 8px;font-weight:700;">${esc(r.status)}</td></tr>
+        ${r.reject_reason ? '<tr><td style="padding:4px 8px;font-weight:600;">Reject Reason</td><td style="padding:4px 8px;">'+esc(r.reject_reason)+'</td></tr>' : ''}
+      </table>
+    `;
+    const actions = document.getElementById('modal-actions');
+    if (r.status === 'PENDING_REVIEW') {
+      actions.innerHTML = `
+        <button class="btn" onclick="approveReg('${r.id}')" style="flex:1">Approve &amp; Create Account</button>
+        <button class="action-btn" onclick="rejectReg('${r.id}')" style="color:var(--red);border-color:var(--red);flex:1">Reject</button>
+      `;
+    } else if (r.status === 'ACTIVE' && !r.tc_agency_id) {
+      actions.innerHTML = `
+        <input type="text" id="tc-id-input" placeholder="TC Agency ID" style="flex:1;padding:.5rem .75rem;border:1px solid var(--border);border-radius:8px;font-size:.88rem;">
+        <button class="btn" onclick="setTcId('${r.id}')" style="flex:0 0 auto;">Save TC ID</button>
+      `;
+    } else {
+      actions.innerHTML = '';
+    }
+    const modal = document.getElementById('reg-modal');
+    modal.style.display = 'flex';
+  }
+
+  function closeModal() {
+    document.getElementById('reg-modal').style.display = 'none';
+  }
+
+  async function approveReg(id) {
+    if (!confirm('Approve this agency and create an agent account? Login credentials will be emailed.')) return;
+    const res = await api('POST', `/admin/agency-registrations/${id}/approve`);
+    if (res && res.ok) {
+      const data = await res.json();
+      alert(data.message || 'Agency approved. Credentials sent via email.');
+      closeModal();
+      loadRegistrations();
+      loadAgents();
+    } else {
+      const data = await res.json();
+      alert(data.detail || 'Approval failed.');
+    }
+  }
+
+  async function rejectReg(id) {
+    const reason = prompt('Rejection reason (optional):');
+    if (reason === null) return;
+    const form = new FormData();
+    form.append('reason', reason);
+    const res = await fetch(`/admin/agency-registrations/${id}/reject`, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token() },
+      body: form,
+    });
+    if (res.ok) {
+      closeModal();
+      loadRegistrations();
+    } else {
+      const data = await res.json();
+      alert(data.detail || 'Rejection failed.');
+    }
+  }
+
+  async function setTcId(id) {
+    const tcId = document.getElementById('tc-id-input').value.trim();
+    if (!tcId) { alert('Please enter the TC Agency ID.'); return; }
+    const form = new FormData();
+    form.append('tc_agency_id', tcId);
+    const res = await fetch(`/admin/agency-registrations/${id}/set-tc-id`, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token() },
+      body: form,
+    });
+    if (res.ok) {
+      closeModal();
+      loadRegistrations();
+    } else {
+      const data = await res.json();
+      alert(data.detail || 'Failed to save TC ID.');
+    }
+  }
+
+  // Close modal on backdrop click
+  document.getElementById('reg-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('reg-modal')) closeModal();
+  });
+
+  loadRegistrations();
   loadAgents();
 </script>
 </body>
