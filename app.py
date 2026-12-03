@@ -2392,10 +2392,9 @@ async def submit_agency_registration(
     country: str = Form(...),
     contact_person: str = Form(...),
     email: str = Form(...),
-    whatsapp_number: str = Form(""),
-    tax_number: str = Form(""),
-    vat_id: str = Form(""),
-    billing_email: str = Form(""),
+    whatsapp_number: str = Form(...),
+    tax_number: str = Form(...),
+    vat_id: str = Form(...),
     commercial_register: UploadFile | None = File(None),
     db: AsyncSession = Depends(get_db),
 ):
@@ -2424,7 +2423,7 @@ async def submit_agency_registration(
         whatsapp_number=whatsapp_number.strip() or None,
         tax_number=tax_number.strip() or None,
         vat_id=vat_id.strip() or None,
-        billing_email=billing_email.strip() or None,
+        billing_email=email.strip(),
         commercial_register_data=doc_data,
     )
     db.add(reg)
@@ -2443,17 +2442,43 @@ async def submit_agency_registration(
             whatsapp_number=reg.whatsapp_number or "",
             tax_number=reg.tax_number or "",
             vat_id=reg.vat_id or "",
-            billing_email=reg.billing_email or "",
+            billing_email=reg.billing_email or reg.email,
             has_document=bool(doc_data),
             registration_id=reg.id,
         ))
     except Exception as exc:
         print(f"[mailer] agency registration notification failed: {exc}")
 
-    return HTMLResponse(content=_agency_thank_you_html(reg.agency_name, reg.contact_person), status_code=200)
+    return HTMLResponse(content=_agency_thank_you_html(reg.agency_name, reg.contact_person, "de" if "Herr" in reg.contact_person or "Frau" in reg.contact_person else "en"), status_code=200)
 
 
-def _agency_thank_you_html(agency_name: str, contact_person: str) -> str:
+def _agency_thank_you_html(agency_name: str, contact_person: str, lang: str = "en") -> str:
+    _e = _html.escape
+    if lang == "de":
+        return f"""<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registrierung eingereicht</title>
+<style>
+  body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:#f9fafb;display:flex;align-items:center;justify-content:center;
+    min-height:100vh;margin:0;padding:1rem}}
+  .card{{background:#fff;border-radius:16px;padding:2.5rem 2rem;max-width:460px;
+    width:100%;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.07)}}
+  .check{{font-size:3rem;margin-bottom:1rem}}
+  h1{{font-size:1.4rem;font-weight:700;margin-bottom:.5rem;color:#111827}}
+  p{{color:#6b7280;font-size:.95rem;line-height:1.6;margin:.5rem 0}}
+  .highlight{{color:#17a39b;font-weight:600}}
+</style></head><body>
+<div class="card">
+  <div class="check">&#9989;</div>
+  <h1>Registrierung eingereicht!</h1>
+  <p>Vielen Dank, <strong>{_e(contact_person)}</strong>.</p>
+  <p>Ihre Registrierung f&uuml;r <strong>{_e(agency_name)}</strong> wurde empfangen
+  und wird nun gepr&uuml;ft.</p>
+  <p>Wir senden Ihnen Ihre Zugangsdaten per E-Mail, sobald Ihre Agentur freigegeben wurde.</p>
+  <p class="highlight">Dies dauert in der Regel 1&ndash;2 Werktage.</p>
+</div>
+</body></html>"""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Registration submitted</title>
@@ -2471,11 +2496,11 @@ def _agency_thank_you_html(agency_name: str, contact_person: str) -> str:
 <div class="card">
   <div class="check">&#9989;</div>
   <h1>Registration submitted!</h1>
-  <p>Thank you, <strong>{_html.escape(contact_person)}</strong>.</p>
-  <p>Your registration for <strong>{_html.escape(agency_name)}</strong> has been received
+  <p>Thank you, <strong>{_e(contact_person)}</strong>.</p>
+  <p>Your registration for <strong>{_e(agency_name)}</strong> has been received
   and is now under review.</p>
   <p>We will send your login credentials to your email once your agency is approved.</p>
-  <p class="highlight">This usually takes 1–2 business days.</p>
+  <p class="highlight">This usually takes 1&ndash;2 business days.</p>
 </div>
 </body></html>"""
 

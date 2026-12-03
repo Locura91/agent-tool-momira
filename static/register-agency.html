@@ -27,9 +27,17 @@
       padding: 2.5rem 2rem; width: 100%; max-width: 540px;
       box-shadow: 0 4px 24px rgba(0,0,0,.06);
     }
-    .logo { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.5rem; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .logo { display: flex; align-items: center; gap: .6rem; }
     .logo img { height: 44px; width: 44px; border-radius: 50%; object-fit: contain; }
     .logo-text { font-weight: 700; font-size: 1.1rem; }
+    .lang-switch { display: flex; gap: 4px; }
+    .lang-btn {
+      padding: .3rem .65rem; border: 1px solid var(--border); border-radius: 6px;
+      font-size: .8rem; font-weight: 700; cursor: pointer; background: var(--white);
+      color: var(--muted); transition: all .15s;
+    }
+    .lang-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
     h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: .3rem; }
     .subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 1.8rem; }
     .section { font-size: .85rem; font-weight: 700; color: var(--brand); margin: 1.5rem 0 .6rem; text-transform: uppercase; letter-spacing: .04em; }
@@ -42,6 +50,9 @@
     input:focus, select:focus { border-color: var(--brand); }
     .row { display: flex; gap: .75rem; }
     .row > * { flex: 1; min-width: 0; }
+    .row-salutation { display: flex; gap: .75rem; }
+    .row-salutation select { flex: 0 0 110px; }
+    .row-salutation input { flex: 1; }
     .file-area {
       border: 2px dashed var(--border); border-radius: 10px; padding: 1.2rem;
       text-align: center; color: var(--muted); font-size: .85rem; cursor: pointer;
@@ -68,121 +79,237 @@
 </head>
 <body>
 <div class="card">
-  <div class="logo">
-    <img src="/static/momira-logo.png" alt="Momira Travel">
-    <span class="logo-text">Travel Agent Kit</span>
+  <div class="topbar">
+    <div class="logo">
+      <img src="/static/momira-logo.png" alt="Momira Travel">
+      <span class="logo-text">Travel Agent Kit</span>
+    </div>
+    <div class="lang-switch">
+      <button class="lang-btn active" id="lang-en" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" id="lang-de" onclick="setLang('de')">DE</button>
+    </div>
   </div>
-  <h1>Register your Agency</h1>
-  <p class="subtitle">Fill in your details below. We'll review your application and send you login credentials.</p>
+
+  <h1 id="t-title">Register your Agency</h1>
+  <p class="subtitle" id="t-subtitle">Fill in your details below. We'll review your application and send you login credentials.</p>
 
   <div class="error" id="reg-error"></div>
 
   <form id="reg-form" method="POST" action="/agency/register" enctype="multipart/form-data">
-    <div class="section">Agency Details</div>
-    <label>Agency Name <span class="req">*</span></label>
-    <input type="text" name="agency_name" required placeholder="e.g. Sunshine Travels GmbH">
+    <div class="section" data-t="section_agency">Agency Details</div>
+    <label data-t="lbl_agency_name">Agency Name <span class="req">*</span></label>
+    <input type="text" name="agency_name" required>
 
     <div class="row">
       <div>
-        <label>Street &amp; Number <span class="req">*</span></label>
-        <input type="text" name="street" required placeholder="Musterstr. 12">
+        <label data-t="lbl_street">Street &amp; Number <span class="req">*</span></label>
+        <input type="text" name="street" required>
       </div>
       <div>
-        <label>City <span class="req">*</span></label>
-        <input type="text" name="city" required placeholder="Berlin">
+        <label data-t="lbl_city">City <span class="req">*</span></label>
+        <input type="text" name="city" required>
       </div>
     </div>
 
-    <label>Country <span class="req">*</span></label>
-    <input type="text" name="country" required placeholder="Germany">
+    <label data-t="lbl_country">Country <span class="req">*</span></label>
+    <input type="text" name="country" required>
 
-    <div class="section">Contact Person</div>
-    <label>Full Name <span class="req">*</span></label>
-    <input type="text" name="contact_person" required placeholder="Max Mustermann">
+    <div class="section" data-t="section_contact">Contact Person</div>
 
-    <label>Email <span class="req">*</span></label>
-    <input type="email" name="email" required placeholder="max@sunshine-travels.com">
+    <label data-t="lbl_contact_person">Full Name <span class="req">*</span></label>
+    <div class="row-salutation">
+      <select name="salutation" required id="salutation-select">
+        <option value="" disabled selected data-t-opt="sal_placeholder">Salutation *</option>
+        <option value="Mr." data-t-opt="sal_mr">Mr.</option>
+        <option value="Mrs." data-t-opt="sal_mrs">Mrs.</option>
+      </select>
+      <input type="text" name="contact_person" required>
+    </div>
 
-    <label>WhatsApp Number</label>
-    <input type="tel" name="whatsapp_number" placeholder="+49 170 1234567">
+    <label data-t="lbl_email">Email <span class="req">*</span></label>
+    <input type="email" name="email" required>
 
-    <div class="section">Tax &amp; Legal</div>
+    <label data-t="lbl_whatsapp">WhatsApp Number <span class="req">*</span></label>
+    <input type="tel" name="whatsapp_number" required>
+
+    <div class="section" data-t="section_tax">Tax &amp; Legal</div>
     <div class="row">
       <div>
-        <label>Tax Number</label>
-        <input type="text" name="tax_number" placeholder="12/345/67890">
+        <label data-t="lbl_tax_number">Tax Number <span class="req">*</span></label>
+        <input type="text" name="tax_number" required>
       </div>
       <div>
-        <label>VAT ID</label>
-        <input type="text" name="vat_id" placeholder="DE123456789">
+        <label data-t="lbl_vat_id">VAT ID <span class="req">*</span></label>
+        <input type="text" name="vat_id" required>
       </div>
     </div>
 
-    <label>Commercial Register (PDF, JPG, PNG — max 10 MB)</label>
+    <label data-t="lbl_commercial_register">Commercial Register (PDF, JPG, PNG — max 10 MB)</label>
     <div class="file-area" id="file-area" onclick="document.getElementById('file-input').click()">
       <input type="file" name="commercial_register" id="file-input" accept=".pdf,.jpg,.jpeg,.png">
-      <span id="file-label">Click to upload or drag &amp; drop</span>
+      <span id="file-label" data-t="file_placeholder">Click to upload or drag &amp; drop</span>
     </div>
 
-    <div class="section">Billing (optional)</div>
-    <label>Billing Email</label>
-    <input type="email" name="billing_email" placeholder="billing@sunshine-travels.com">
-
-    <button type="submit" class="btn" id="submit-btn">Submit Registration</button>
+    <button type="submit" class="btn" id="submit-btn" data-t="btn_submit">Submit Registration</button>
   </form>
 
   <div class="login-link">
-    Already registered? <a href="/">Log in here</a>
+    <span data-t="login_link">Already registered? <a href="/">Log in here</a></span>
   </div>
 </div>
 
 <script>
-  const fileInput = document.getElementById('file-input');
-  const fileLabel = document.getElementById('file-label');
-  const fileArea = document.getElementById('file-area');
+const T = {
+  en: {
+    title: 'Register your Agency',
+    subtitle: "Fill in your details below. We'll review your application and send you login credentials.",
+    section_agency: 'Agency Details',
+    lbl_agency_name: 'Agency Name <span class="req">*</span>',
+    lbl_street: 'Street &amp; Number <span class="req">*</span>',
+    lbl_city: 'City <span class="req">*</span>',
+    lbl_country: 'Country <span class="req">*</span>',
+    section_contact: 'Contact Person',
+    lbl_contact_person: 'Full Name <span class="req">*</span>',
+    sal_placeholder: 'Salutation *',
+    sal_mr: 'Mr.',
+    sal_mrs: 'Mrs.',
+    lbl_email: 'Email <span class="req">*</span>',
+    lbl_whatsapp: 'WhatsApp Number <span class="req">*</span>',
+    section_tax: 'Tax &amp; Legal',
+    lbl_tax_number: 'Tax Number <span class="req">*</span>',
+    lbl_vat_id: 'VAT ID <span class="req">*</span>',
+    lbl_commercial_register: 'Commercial Register (PDF, JPG, PNG — max 10 MB)',
+    file_placeholder: 'Click to upload or drag &amp; drop',
+    btn_submit: 'Submit Registration',
+    btn_submitting: 'Submitting…',
+    login_link: 'Already registered? <a href="/">Log in here</a>',
+    error_required: 'Please fill in all required fields.',
+    error_salutation: 'Please select a salutation (Mr. / Mrs.).',
+  },
+  de: {
+    title: 'Registrieren Sie Ihre Agentur',
+    subtitle: 'Bitte füllen Sie Ihre Daten aus. Wir prüfen Ihre Bewerbung und senden Ihnen Ihre Zugangsdaten.',
+    section_agency: 'Agentur-Details',
+    lbl_agency_name: 'Agenturname <span class="req">*</span>',
+    lbl_street: 'Straße &amp; Hausnr. <span class="req">*</span>',
+    lbl_city: 'Stadt <span class="req">*</span>',
+    lbl_country: 'Land <span class="req">*</span>',
+    section_contact: 'Kontaktperson',
+    lbl_contact_person: 'Vollständiger Name <span class="req">*</span>',
+    sal_placeholder: 'Anrede *',
+    sal_mr: 'Herr',
+    sal_mrs: 'Frau',
+    lbl_email: 'E-Mail <span class="req">*</span>',
+    lbl_whatsapp: 'WhatsApp-Nummer <span class="req">*</span>',
+    section_tax: 'Steuer &amp; Recht',
+    lbl_tax_number: 'Steuernummer <span class="req">*</span>',
+    lbl_vat_id: 'USt-IdNr. <span class="req">*</span>',
+    lbl_commercial_register: 'Handelsregisterauszug (PDF, JPG, PNG — max. 10 MB)',
+    file_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
+    btn_submit: 'Registrierung absenden',
+    btn_submitting: 'Wird gesendet…',
+    login_link: 'Bereits registriert? <a href="/">Hier anmelden</a>',
+    error_required: 'Bitte füllen Sie alle Pflichtfelder aus.',
+    error_salutation: 'Bitte wählen Sie eine Anrede (Herr / Frau).',
+  }
+};
 
-  fileInput.addEventListener('change', () => {
-    if (fileInput.files.length) {
-      fileLabel.textContent = fileInput.files[0].name;
-      fileArea.classList.add('has-file');
-    } else {
-      fileLabel.textContent = 'Click to upload or drag & drop';
-      fileArea.classList.remove('has-file');
-    }
+let currentLang = 'en';
+
+function setLang(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+  document.getElementById('lang-de').classList.toggle('active', lang === 'de');
+
+  const t = T[lang];
+  document.getElementById('t-title').textContent = t.title;
+  document.getElementById('t-subtitle').textContent = t.subtitle;
+
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const key = el.getAttribute('data-t');
+    if (t[key]) el.innerHTML = t[key];
   });
 
-  // Drag & drop
-  fileArea.addEventListener('dragover', e => { e.preventDefault(); fileArea.style.borderColor = 'var(--brand)'; });
-  fileArea.addEventListener('dragleave', () => { fileArea.style.borderColor = ''; });
-  fileArea.addEventListener('drop', e => {
+  // Update select options
+  document.querySelectorAll('[data-t-opt]').forEach(el => {
+    const key = el.getAttribute('data-t-opt');
+    if (t[key]) el.textContent = t[key];
+  });
+
+  // Update file label only if no file selected
+  if (!document.getElementById('file-input').files.length) {
+    document.getElementById('file-label').innerHTML = t.file_placeholder;
+  }
+}
+
+// File upload
+const fileInput = document.getElementById('file-input');
+const fileLabel = document.getElementById('file-label');
+const fileArea = document.getElementById('file-area');
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) {
+    fileLabel.textContent = fileInput.files[0].name;
+    fileArea.classList.add('has-file');
+  } else {
+    fileLabel.innerHTML = T[currentLang].file_placeholder;
+    fileArea.classList.remove('has-file');
+  }
+});
+
+fileArea.addEventListener('dragover', e => { e.preventDefault(); fileArea.style.borderColor = 'var(--brand)'; });
+fileArea.addEventListener('dragleave', () => { fileArea.style.borderColor = ''; });
+fileArea.addEventListener('drop', e => {
+  e.preventDefault();
+  fileArea.style.borderColor = '';
+  if (e.dataTransfer.files.length) {
+    fileInput.files = e.dataTransfer.files;
+    fileLabel.textContent = e.dataTransfer.files[0].name;
+    fileArea.classList.add('has-file');
+  }
+});
+
+document.getElementById('reg-form').addEventListener('submit', function(e) {
+  const btn = document.getElementById('submit-btn');
+  const err = document.getElementById('reg-error');
+  const t = T[currentLang];
+  err.style.display = 'none';
+
+  // Check salutation
+  const sal = document.getElementById('salutation-select');
+  if (!sal.value) {
     e.preventDefault();
-    fileArea.style.borderColor = '';
-    if (e.dataTransfer.files.length) {
-      fileInput.files = e.dataTransfer.files;
-      fileLabel.textContent = e.dataTransfer.files[0].name;
-      fileArea.classList.add('has-file');
+    err.textContent = t.error_salutation;
+    err.style.display = 'block';
+    sal.focus();
+    return;
+  }
+
+  // Check all required fields
+  const required = this.querySelectorAll('[required]');
+  for (const inp of required) {
+    if (!inp.value.trim()) {
+      e.preventDefault();
+      err.textContent = t.error_required;
+      err.style.display = 'block';
+      inp.focus();
+      return;
     }
-  });
+  }
 
-  document.getElementById('reg-form').addEventListener('submit', function(e) {
-    const btn = document.getElementById('submit-btn');
-    const err = document.getElementById('reg-error');
-    err.style.display = 'none';
+  // Prepend salutation to contact_person value before submission
+  const nameInput = this.querySelector('[name="contact_person"]');
+  nameInput.value = sal.value + ' ' + nameInput.value.trim();
 
-    const required = this.querySelectorAll('[required]');
-    for (const inp of required) {
-      if (!inp.value.trim()) {
-        e.preventDefault();
-        err.textContent = 'Please fill in all required fields.';
-        err.style.display = 'block';
-        inp.focus();
-        return;
-      }
-    }
+  btn.disabled = true;
+  btn.textContent = t.btn_submitting;
+});
 
-    btn.disabled = true;
-    btn.textContent = 'Submitting…';
-  });
+// Auto-detect browser language
+if (navigator.language && navigator.language.startsWith('de')) {
+  setLang('de');
+}
 </script>
 </body>
 </html>
