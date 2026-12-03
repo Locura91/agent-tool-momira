@@ -166,6 +166,36 @@ class TCClient:
 
         raise TCError(f"GET {path} failed after re-authenticating.")
 
+    def post(self, path: str, json_body: Dict[str, Any], params: Optional[Dict[str, Any]] = None) -> Any:
+        """One POST, retried once against an expired token."""
+        for attempt in (0, 1):
+            token = self.authenticate(force=bool(attempt))
+            response = requests.post(
+                f"{self.config.base}{path}",
+                json=json_body,
+                params=params or {},
+                headers={"auth-token": token, "Accept": "application/json",
+                         "Content-Type": "application/json"},
+                timeout=_TIMEOUT,
+            )
+            if response.status_code == 401 and attempt == 0:
+                continue
+            if not response.ok:
+                raise TCError(f"POST {path} failed (HTTP {response.status_code}): {response.text[:500]}")
+            return response.json()
+        raise TCError(f"POST {path} failed after re-authenticating.")
+
+    # -- agency provisioning ------------------------------------------------
+
+    def create_agency(self, agency_data: Dict[str, Any]) -> Dict[str, Any]:
+        """POST /agency/{micrositeId} — creates a new agency in TC."""
+        return self.post(f"/agency/{self.config.microsite}", agency_data)
+
+    def get_agencies(self) -> list:
+        """GET /agency/{micrositeId} — list all agencies."""
+        result = self.get(f"/agency/{self.config.microsite}")
+        return result.get("agency", []) if isinstance(result, dict) else []
+
     # -- the three package endpoints ----------------------------------------
 
     def info(self, package_id: str, lang: str = "PL") -> Dict[str, Any]:

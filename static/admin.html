@@ -300,17 +300,26 @@
   }
 
   async function approveReg(id) {
-    if (!confirm('Approve this agency and create an agent account? Login credentials will be emailed.')) return;
+    if (!confirm('Approve this agency?\n\n1. Agency will be created in Travel Compositor\n2. Agent account will be created on agent.momira.travel\n3. TC Agency ID becomes the login password\n4. Credentials emailed to the agency')) return;
+    const btn = event.target;
+    btn.disabled = true; btn.textContent = 'Creating…';
     const res = await api('POST', `/admin/agency-registrations/${id}/approve`);
-    if (res && res.ok) {
-      const data = await res.json();
-      alert(data.message || 'Agency approved. Credentials sent via email.');
+    btn.disabled = false; btn.textContent = 'Approve & Create Account';
+    if (!res) return;
+    const data = await res.json();
+    if (data.ok) {
+      let msg = 'Agency approved!\n';
+      if (data.tc_agency_id) msg += `\nTC Agency ID: ${data.tc_agency_id}`;
+      if (data.password_sent) msg += '\nLogin credentials sent via email.';
+      msg += `\n\nThe agent logs in with:\n  Email: (their registered email)\n  Password: ${data.tc_agency_id || '(generated)'}`;
+      alert(msg);
       closeModal();
       loadRegistrations();
       loadAgents();
     } else {
-      const data = await res.json();
-      alert(data.detail || 'Approval failed.');
+      alert(data.error || data.detail || 'Approval failed.');
+      closeModal();
+      loadRegistrations();
     }
   }
 

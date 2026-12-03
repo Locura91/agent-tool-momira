@@ -2557,16 +2557,54 @@ async def admin_approve_agency(
     reg.reviewed_at = _dt.now(_tz.utc)
     await db.commit()
 
-    # TC provisioning is manual for now — admin enters TC Agency ID after creating it in TC
-    # Create the agent account with a generated password
+    # Step 1: Create the agency in Travel Compositor
+    tc_agency_id = None
+    tc_error = None
+    try:
+        client = sk.shared_client()
+        # Build AgencyVO payload from registration data
+        name_parts = reg.contact_person.strip().split(None, 1)
+        first_name = name_parts[0] if name_parts else reg.contact_person
+        last_name = name_parts[1] if len(name_parts) > 1 else ""
+
+        agency_payload = {
+            "id": _re.sub(r"[^a-z0-9]", "", reg.agency_name.lower())[:30],
+            "name": reg.agency_name,
+            "businessName": reg.agency_name,
+            "email": reg.email,
+            "contactPersonName": first_name,
+            "contactPersonLastName": last_name,
+            "phoneNumber": reg.whatsapp_number or "",
+            "whatsappNumber": reg.whatsapp_number or "",
+            "addressText": reg.street,
+            "city": reg.city,
+            "country": reg.country,
+            "documentNumber": reg.vat_id or reg.tax_number or "",
+            "billingEmail": reg.billing_email or reg.email,
+            "active": True,
+        }
+        tc_result = await _tc_call(client.create_agency, agency_payload)
+        tc_agency_id = tc_result.get("id") or agency_payload["id"]
+        reg.tc_agency_id = tc_agency_id
+        await db.commit()
+    except sk.TCError as exc:
+        tc_error = str(exc)
+        print(f"[tc] agency creation failed: {exc}")
+        reg.status = "PROVISIONING_FAILED"
+        reg.reject_reason = f"TC provisioning failed: {tc_error}"
+        await db.commit()
+        return {"ok": False, "error": f"TC agency creation failed: {tc_error}", "status": "PROVISIONING_FAILED"}
+
+    # Step 2: Create the agent account locally
     import secrets
-    password = secrets.token_urlsafe(12)
+    password = tc_agency_id if tc_agency_id else secrets.token_urlsafe(12)
 
     existing = await db.execute(select(Agent).where(Agent.email == reg.email))
     if existing.scalar_one_or_none():
         reg.status = "ACTIVE"
         await db.commit()
-        return {"ok": True, "message": "Agent account already exists for this email.", "status": "ACTIVE"}
+        return {"ok": True, "message": "Agent account already exists for this email.", "status": "ACTIVE",
+                "tc_agency_id": tc_agency_id}
 
     agent = Agent(
         email=reg.email,
@@ -2582,6 +2620,7 @@ async def admin_approve_agency(
     reg.status = "ACTIVE"
     await db.commit()
 
+    # Step 3: Email credentials (TC Agency ID is the password)
     _loop = asyncio.get_running_loop()
     try:
         await _loop.run_in_executor(None, lambda: mailer.send_agency_credentials_email(
@@ -2594,7 +2633,8 @@ async def admin_approve_agency(
     except Exception as exc:
         print(f"[mailer] credentials email failed: {exc}")
 
-    return {"ok": True, "agent_id": agent.id, "status": "ACTIVE", "password_sent": True}
+    return {"ok": True, "agent_id": agent.id, "status": "ACTIVE",
+            "tc_agency_id": tc_agency_id, "password_sent": True}
 
 
 @app.post("/admin/agency-registrations/{reg_id}/reject")
