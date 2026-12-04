@@ -158,6 +158,7 @@ class AgencyRegistration(Base):
     billing_email: Mapped[str | None] = mapped_column(String(254))
 
     commercial_register_data: Mapped[str | None] = mapped_column(Text)
+    logo_data: Mapped[str | None] = mapped_column(Text)
 
     status: Mapped[str] = mapped_column(String(30), default="PENDING_REVIEW", nullable=False)
     reject_reason: Mapped[str | None] = mapped_column(Text)

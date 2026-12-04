@@ -144,10 +144,18 @@
       </div>
     </div>
 
+    <div class="section" data-t="section_uploads">Documents &amp; Logo</div>
+
     <label data-t="lbl_commercial_register">Commercial Register (PDF, JPG, PNG — max 10 MB)</label>
     <div class="file-area" id="file-area" onclick="document.getElementById('file-input').click()">
       <input type="file" name="commercial_register" id="file-input" accept=".pdf,.jpg,.jpeg,.png">
       <span id="file-label" data-t="file_placeholder">Click to upload or drag &amp; drop</span>
+    </div>
+
+    <label data-t="lbl_logo">Agency Logo (JPG, PNG — max 2 MB, recommended 200 &times; 200 px)</label>
+    <div class="file-area" id="logo-area" onclick="document.getElementById('logo-input').click()">
+      <input type="file" name="agency_logo" id="logo-input" accept=".jpg,.jpeg,.png">
+      <span id="logo-label" data-t="logo_placeholder">Click to upload or drag &amp; drop</span>
     </div>
 
     <button type="submit" class="btn" id="submit-btn" data-t="btn_submit">Submit Registration</button>
@@ -178,8 +186,11 @@ const T = {
     section_tax: 'Tax &amp; Legal',
     lbl_tax_number: 'Tax Number <span class="req">*</span>',
     lbl_vat_id: 'VAT ID <span class="req">*</span>',
+    section_uploads: 'Documents &amp; Logo',
     lbl_commercial_register: 'Commercial Register (PDF, JPG, PNG — max 10 MB)',
     file_placeholder: 'Click to upload or drag &amp; drop',
+    lbl_logo: 'Agency Logo (JPG, PNG — max 2 MB, recommended 200 &times; 200 px)',
+    logo_placeholder: 'Click to upload or drag &amp; drop',
     btn_submit: 'Submit Registration',
     btn_submitting: 'Submitting…',
     login_link: 'Already registered? <a href="/">Log in here</a>',
@@ -204,8 +215,11 @@ const T = {
     section_tax: 'Steuer &amp; Recht',
     lbl_tax_number: 'Steuernummer <span class="req">*</span>',
     lbl_vat_id: 'USt-IdNr. <span class="req">*</span>',
+    section_uploads: 'Dokumente &amp; Logo',
     lbl_commercial_register: 'Handelsregisterauszug (PDF, JPG, PNG — max. 10 MB)',
     file_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
+    lbl_logo: 'Agentur-Logo (JPG, PNG — max. 2 MB, empfohlen 200 &times; 200 px)',
+    logo_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
     btn_submit: 'Registrierung absenden',
     btn_submitting: 'Wird gesendet…',
     login_link: 'Bereits registriert? <a href="/">Hier anmelden</a>',
@@ -237,9 +251,12 @@ function setLang(lang) {
     if (t[key]) el.textContent = t[key];
   });
 
-  // Update file label only if no file selected
+  // Update file labels only if no file selected
   if (!document.getElementById('file-input').files.length) {
     document.getElementById('file-label').innerHTML = t.file_placeholder;
+  }
+  if (!document.getElementById('logo-input').files.length) {
+    document.getElementById('logo-label').innerHTML = t.logo_placeholder;
   }
 }
 
@@ -267,6 +284,33 @@ fileArea.addEventListener('drop', e => {
     fileInput.files = e.dataTransfer.files;
     fileLabel.textContent = e.dataTransfer.files[0].name;
     fileArea.classList.add('has-file');
+  }
+});
+
+// Logo upload
+const logoInput = document.getElementById('logo-input');
+const logoLabel = document.getElementById('logo-label');
+const logoArea = document.getElementById('logo-area');
+
+logoInput.addEventListener('change', () => {
+  if (logoInput.files.length) {
+    logoLabel.textContent = logoInput.files[0].name;
+    logoArea.classList.add('has-file');
+  } else {
+    logoLabel.innerHTML = T[currentLang].logo_placeholder;
+    logoArea.classList.remove('has-file');
+  }
+});
+
+logoArea.addEventListener('dragover', e => { e.preventDefault(); logoArea.style.borderColor = 'var(--brand)'; });
+logoArea.addEventListener('dragleave', () => { logoArea.style.borderColor = ''; });
+logoArea.addEventListener('drop', e => {
+  e.preventDefault();
+  logoArea.style.borderColor = '';
+  if (e.dataTransfer.files.length) {
+    logoInput.files = e.dataTransfer.files;
+    logoLabel.textContent = e.dataTransfer.files[0].name;
+    logoArea.classList.add('has-file');
   }
 });
 

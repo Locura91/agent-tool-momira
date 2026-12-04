@@ -2396,6 +2396,7 @@ async def submit_agency_registration(
     tax_number: str = Form(...),
     vat_id: str = Form(...),
     commercial_register: UploadFile | None = File(None),
+    agency_logo: UploadFile | None = File(None),
     db: AsyncSession = Depends(get_db),
 ):
     existing = await db.execute(
@@ -2413,6 +2414,15 @@ async def submit_agency_registration(
         ct = commercial_register.content_type or "application/octet-stream"
         doc_data = f"data:{ct};base64,{base64.b64encode(raw).decode()}"
 
+    logo_data_str = None
+    if agency_logo and agency_logo.filename:
+        logo_raw = await agency_logo.read()
+        if len(logo_raw) > 2 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Logo must be smaller than 2 MB.")
+        import base64
+        logo_ct = agency_logo.content_type or "image/png"
+        logo_data_str = f"data:{logo_ct};base64,{base64.b64encode(logo_raw).decode()}"
+
     reg = AgencyRegistration(
         agency_name=agency_name.strip(),
         street=street.strip(),
@@ -2425,6 +2435,7 @@ async def submit_agency_registration(
         vat_id=vat_id.strip() or None,
         billing_email=email.strip(),
         commercial_register_data=doc_data,
+        logo_data=logo_data_str,
     )
     db.add(reg)
     await db.commit()
@@ -2528,6 +2539,7 @@ async def admin_list_agency_registrations(
             "vat_id": r.vat_id,
             "billing_email": r.billing_email,
             "has_document": bool(r.commercial_register_data),
+            "has_logo": bool(r.logo_data),
             "status": r.status,
             "reject_reason": r.reject_reason,
             "tc_agency_id": r.tc_agency_id,
@@ -2537,6 +2549,18 @@ async def admin_list_agency_registrations(
         }
         for r in rows
     ]
+
+
+@app.get("/admin/agency-registrations/pending-count")
+async def admin_pending_registration_count(
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    from sqlalchemy import func
+    result = await db.execute(
+        select(func.count()).where(AgencyRegistration.status == "PENDING_REVIEW")
+    )
+    return {"count": result.scalar() or 0}
 
 
 @app.get("/admin/agency-registrations/{reg_id}/document")
@@ -2562,6 +2586,26 @@ async def admin_get_registration_document(
         media_type=ct,
         headers={"Content-Disposition": f'attachment; filename="commercial-register-{reg.agency_name[:30]}.{ext}"'},
     )
+
+
+@app.get("/admin/agency-registrations/{reg_id}/logo")
+async def admin_get_registration_logo(
+    reg_id: str,
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    result = await db.execute(select(AgencyRegistration).where(AgencyRegistration.id == reg_id))
+    reg = result.scalar_one_or_none()
+    if not reg or not reg.logo_data:
+        raise HTTPException(status_code=404, detail="Logo not found.")
+    import base64
+    parts = reg.logo_data.split(",", 1)
+    if len(parts) != 2:
+        raise HTTPException(status_code=500, detail="Invalid logo data.")
+    meta, b64 = parts
+    ct = meta.split(":")[1].split(";")[0] if ":" in meta else "image/png"
+    raw = base64.b64decode(b64)
+    return Response(content=raw, media_type=ct)
 
 
 @app.post("/admin/agency-registrations/{reg_id}/approve")

@@ -30,6 +30,7 @@
     .logo img { height: 36px; width: 36px; border-radius: 50%; object-fit: contain; }
     .logo-text { font-weight: 700; font-size: 1rem; }
     .badge { background: #fef3c7; color: #92400e; font-size: .75rem; font-weight: 700; padding: .2rem .55rem; border-radius: 99px; }
+    .pending-badge { background: var(--red); color: #fff; font-size: .7rem; font-weight: 700; padding: .15rem .5rem; border-radius: 99px; display: none; cursor: pointer; }
     .logout-btn { font-size: .85rem; color: var(--muted); cursor: pointer; border: none; background: none; }
     .logout-btn:hover { color: var(--red); }
     main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
@@ -66,6 +67,7 @@
     <span class="logo-text">Travel Agent Kit</span>
   </a>
   <div style="display:flex;align-items:center;gap:.75rem">
+    <span class="pending-badge" id="pending-badge" onclick="document.getElementById('regs-table').scrollIntoView({behavior:'smooth'})" title="Pending agency registrations"></span>
     <span class="badge">ADMIN</span>
     <button class="logout-btn" onclick="logout()">Log out</button>
   </div>
@@ -272,6 +274,7 @@
         <tr><td style="padding:4px 8px;font-weight:600;">VAT ID</td><td style="padding:4px 8px;">${esc(r.vat_id || '—')}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">Billing Email</td><td style="padding:4px 8px;">${esc(r.billing_email || '—')}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">Document</td><td style="padding:4px 8px;">${r.has_document ? '<a href="/admin/agency-registrations/'+r.id+'/document" target="_blank" style="color:var(--brand)">Download</a>' : '—'}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Logo</td><td style="padding:4px 8px;">${r.has_logo ? '<img src="/admin/agency-registrations/'+r.id+'/logo" style="max-width:80px;max-height:80px;border-radius:8px;border:1px solid var(--border);">' : '—'}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">TC Agency ID</td><td style="padding:4px 8px;">${esc(r.tc_agency_id || '—')}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">Status</td><td style="padding:4px 8px;font-weight:700;">${esc(r.status)}</td></tr>
         ${r.reject_reason ? '<tr><td style="padding:4px 8px;font-weight:600;">Reject Reason</td><td style="padding:4px 8px;">'+esc(r.reject_reason)+'</td></tr>' : ''}
@@ -366,6 +369,20 @@
     if (e.target === document.getElementById('reg-modal')) closeModal();
   });
 
+  async function loadPendingCount() {
+    const res = await api('GET', '/admin/agency-registrations/pending-count');
+    if (!res) return;
+    const data = await res.json();
+    const badge = document.getElementById('pending-badge');
+    if (data.count > 0) {
+      badge.textContent = data.count + ' pending';
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  loadPendingCount();
   loadRegistrations();
   loadAgents();
 </script>

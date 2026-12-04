@@ -42,6 +42,7 @@ async def _migrate(conn) -> None:
         # that might have been added after initial deployment
         "ALTER TABLE agency_registrations ADD COLUMN reject_reason TEXT",
         "ALTER TABLE agency_registrations ADD COLUMN billing_email TEXT",
+        "ALTER TABLE agency_registrations ADD COLUMN logo_data TEXT",
     ]
     for sql in migrations:
         try:
