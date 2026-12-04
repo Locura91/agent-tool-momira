@@ -2388,6 +2388,7 @@ async def agency_register_page():
 async def submit_agency_registration(
     agency_name: str = Form(...),
     street: str = Form(...),
+    postal_code: str = Form(...),
     city: str = Form(...),
     country: str = Form(...),
     contact_person: str = Form(...),
@@ -2408,8 +2409,8 @@ async def submit_agency_registration(
     doc_data = None
     if commercial_register and commercial_register.filename:
         raw = await commercial_register.read()
-        if len(raw) > 10 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="File must be smaller than 10 MB.")
+        if len(raw) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="File must be smaller than 5 MB.")
         import base64
         ct = commercial_register.content_type or "application/octet-stream"
         doc_data = f"data:{ct};base64,{base64.b64encode(raw).decode()}"
@@ -2417,8 +2418,8 @@ async def submit_agency_registration(
     logo_data_str = None
     if agency_logo and agency_logo.filename:
         logo_raw = await agency_logo.read()
-        if len(logo_raw) > 2 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="Logo must be smaller than 2 MB.")
+        if len(logo_raw) > 500 * 1024:
+            raise HTTPException(status_code=400, detail="Logo must be smaller than 500 KB.")
         import base64
         logo_ct = agency_logo.content_type or "image/png"
         logo_data_str = f"data:{logo_ct};base64,{base64.b64encode(logo_raw).decode()}"
@@ -2426,6 +2427,7 @@ async def submit_agency_registration(
     reg = AgencyRegistration(
         agency_name=agency_name.strip(),
         street=street.strip(),
+        postal_code=postal_code.strip(),
         city=city.strip(),
         country=country.strip(),
         contact_person=contact_person.strip(),
@@ -2532,6 +2534,7 @@ async def admin_list_agency_registrations(
             "contact_person": r.contact_person,
             "email": r.email,
             "street": r.street,
+            "postal_code": r.postal_code,
             "city": r.city,
             "country": r.country,
             "whatsapp_number": r.whatsapp_number,
@@ -2646,6 +2649,7 @@ async def admin_approve_agency(
             "phoneNumber": reg.whatsapp_number or "",
             "whatsappNumber": reg.whatsapp_number or "",
             "addressText": reg.street,
+            "postalCode": reg.postal_code or "",
             "city": reg.city,
             "country": reg.country,
             "documentNumber": reg.vat_id or reg.tax_number or "",

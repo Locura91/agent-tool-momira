@@ -148,6 +148,7 @@ class AgencyRegistration(Base):
 
     agency_name: Mapped[str] = mapped_column(String(200), nullable=False)
     street: Mapped[str] = mapped_column(String(255), nullable=False)
+    postal_code: Mapped[str | None] = mapped_column(String(20))
     city: Mapped[str] = mapped_column(String(120), nullable=False)
     country: Mapped[str] = mapped_column(String(100), nullable=False)
     contact_person: Mapped[str] = mapped_column(String(200), nullable=False)

@@ -268,7 +268,7 @@
       <table style="width:100%;border-collapse:collapse;font-size:.88rem;">
         <tr><td style="padding:4px 8px;font-weight:600;">Contact</td><td style="padding:4px 8px;">${esc(r.contact_person)}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">Email</td><td style="padding:4px 8px;">${esc(r.email)}</td></tr>
-        <tr><td style="padding:4px 8px;font-weight:600;">Address</td><td style="padding:4px 8px;">${esc(r.street)}, ${esc(r.city)}, ${esc(r.country)}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Address</td><td style="padding:4px 8px;">${esc(r.street)}, ${esc(r.postal_code || '')} ${esc(r.city)}, ${esc(r.country)}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">WhatsApp</td><td style="padding:4px 8px;">${esc(r.whatsapp_number || '—')}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">Tax Number</td><td style="padding:4px 8px;">${esc(r.tax_number || '—')}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">VAT ID</td><td style="padding:4px 8px;">${esc(r.vat_id || '—')}</td></tr>

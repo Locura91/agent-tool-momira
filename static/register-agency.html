@@ -100,10 +100,13 @@
     <label data-t="lbl_agency_name">Agency Name <span class="req">*</span></label>
     <input type="text" name="agency_name" required>
 
+    <label data-t="lbl_street">Street &amp; Number <span class="req">*</span></label>
+    <input type="text" name="street" required>
+
     <div class="row">
       <div>
-        <label data-t="lbl_street">Street &amp; Number <span class="req">*</span></label>
-        <input type="text" name="street" required>
+        <label data-t="lbl_postal_code">Postal Code <span class="req">*</span></label>
+        <input type="text" name="postal_code" required>
       </div>
       <div>
         <label data-t="lbl_city">City <span class="req">*</span></label>
@@ -146,13 +149,13 @@
 
     <div class="section" data-t="section_uploads">Documents &amp; Logo</div>
 
-    <label data-t="lbl_commercial_register">Commercial Register (PDF, JPG, PNG — max 10 MB)</label>
+    <label data-t="lbl_commercial_register">Commercial Register (PDF, JPG, PNG — max 5 MB)</label>
     <div class="file-area" id="file-area" onclick="document.getElementById('file-input').click()">
       <input type="file" name="commercial_register" id="file-input" accept=".pdf,.jpg,.jpeg,.png">
       <span id="file-label" data-t="file_placeholder">Click to upload or drag &amp; drop</span>
     </div>
 
-    <label data-t="lbl_logo">Agency Logo (JPG, PNG — max 2 MB, recommended 200 &times; 200 px)</label>
+    <label data-t="lbl_logo">Agency Logo (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)</label>
     <div class="file-area" id="logo-area" onclick="document.getElementById('logo-input').click()">
       <input type="file" name="agency_logo" id="logo-input" accept=".jpg,.jpeg,.png">
       <span id="logo-label" data-t="logo_placeholder">Click to upload or drag &amp; drop</span>
@@ -174,6 +177,7 @@ const T = {
     section_agency: 'Agency Details',
     lbl_agency_name: 'Agency Name <span class="req">*</span>',
     lbl_street: 'Street &amp; Number <span class="req">*</span>',
+    lbl_postal_code: 'Postal Code <span class="req">*</span>',
     lbl_city: 'City <span class="req">*</span>',
     lbl_country: 'Country <span class="req">*</span>',
     section_contact: 'Contact Person',
@@ -187,9 +191,9 @@ const T = {
     lbl_tax_number: 'Tax Number <span class="req">*</span>',
     lbl_vat_id: 'VAT ID <span class="req">*</span>',
     section_uploads: 'Documents &amp; Logo',
-    lbl_commercial_register: 'Commercial Register (PDF, JPG, PNG — max 10 MB)',
+    lbl_commercial_register: 'Commercial Register (PDF, JPG, PNG — max 5 MB)',
     file_placeholder: 'Click to upload or drag &amp; drop',
-    lbl_logo: 'Agency Logo (JPG, PNG — max 2 MB, recommended 200 &times; 200 px)',
+    lbl_logo: 'Agency Logo (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)',
     logo_placeholder: 'Click to upload or drag &amp; drop',
     btn_submit: 'Submit Registration',
     btn_submitting: 'Submitting…',
@@ -203,6 +207,7 @@ const T = {
     section_agency: 'Agentur-Details',
     lbl_agency_name: 'Agenturname <span class="req">*</span>',
     lbl_street: 'Straße &amp; Hausnr. <span class="req">*</span>',
+    lbl_postal_code: 'Postleitzahl <span class="req">*</span>',
     lbl_city: 'Stadt <span class="req">*</span>',
     lbl_country: 'Land <span class="req">*</span>',
     section_contact: 'Kontaktperson',
@@ -216,9 +221,9 @@ const T = {
     lbl_tax_number: 'Steuernummer <span class="req">*</span>',
     lbl_vat_id: 'USt-IdNr. <span class="req">*</span>',
     section_uploads: 'Dokumente &amp; Logo',
-    lbl_commercial_register: 'Handelsregisterauszug (PDF, JPG, PNG — max. 10 MB)',
+    lbl_commercial_register: 'Handelsregisterauszug (PDF, JPG, PNG — max. 5 MB)',
     file_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
-    lbl_logo: 'Agentur-Logo (JPG, PNG — max. 2 MB, empfohlen 200 &times; 200 px)',
+    lbl_logo: 'Agentur-Logo (JPG, PNG — max. 500 KB, empfohlen 200 &times; 200 px)',
     logo_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
     btn_submit: 'Registrierung absenden',
     btn_submitting: 'Wird gesendet…',
