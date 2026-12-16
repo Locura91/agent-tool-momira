@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Airline Information — Momira Travel Agent Kit</title>
+  <style>
+    :root {
+      --brand: #17a39b;
+      --brand-dark: #128a81;
+      --brand-light: #e6f7f6;
+      --ink: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f9fafb;
+      --white: #ffffff;
+      --red: #dc2626;
+      --amber: #d97706;
+      --green: #16a34a;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+    nav {
+      background: var(--white); border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between;
+      height: 56px; position: sticky; top: 0; z-index: 100;
+    }
+    .nav-left { display: flex; align-items: center; gap: .75rem; }
+    .nav-left a { text-decoration: none; color: var(--ink); display: flex; align-items: center; gap: .5rem; }
+    .nav-left img { height: 32px; width: 32px; border-radius: 50%; }
+    .nav-title { font-weight: 700; font-size: 1rem; }
+    .nav-right { display: flex; align-items: center; gap: .75rem; }
+    .lang-switch { display: flex; gap: 3px; }
+    .lang-btn {
+      padding: .25rem .55rem; border: 1px solid var(--border); border-radius: 5px;
+      font-size: .75rem; font-weight: 700; cursor: pointer; background: var(--white); color: var(--muted);
+    }
+    .lang-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .btn-back {
+      font-size: .85rem; color: var(--brand); text-decoration: none; font-weight: 600;
+      display: flex; align-items: center; gap: .3rem;
+    }
+
+    main { max-width: 820px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    h1 { font-size: 1.3rem; font-weight: 700; margin-bottom: .3rem; }
+    .subtitle { color: var(--muted); font-size: .88rem; margin-bottom: 1.5rem; }
+
+    .tabs { display: flex; gap: 0; margin-bottom: 1.5rem; border-bottom: 2px solid var(--border); }
+    .tab {
+      padding: .6rem 1.2rem; font-size: .88rem; font-weight: 600; cursor: pointer;
+      color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -2px; background: none; border-top: none; border-left: none; border-right: none;
+    }
+    .tab.active { color: var(--brand); border-bottom-color: var(--brand); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Search */
+    .search-box {
+      position: relative; margin-bottom: 1rem;
+    }
+    .search-box input {
+      width: 100%; padding: .65rem 1rem .65rem 2.5rem; border: 1px solid var(--border);
+      border-radius: 10px; font-size: .9rem; outline: none; background: var(--white);
+    }
+    .search-box input:focus { border-color: var(--brand); }
+    .search-box .icon {
+      position: absolute; left: .85rem; top: 50%; transform: translateY(-50%);
+      color: var(--muted); font-size: .9rem;
+    }
+
+    /* Airline cards */
+    .airline-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: .75rem;
+    }
+    .airline-card {
+      background: var(--white); border: 1px solid var(--border); border-radius: 10px;
+      padding: .75rem 1rem; display: flex; align-items: center; gap: .75rem;
+      transition: border-color .15s;
+    }
+    .airline-card:hover { border-color: var(--brand); }
+    .airline-card img {
+      width: 36px; height: 36px; border-radius: 6px; object-fit: contain;
+      background: var(--bg); flex-shrink: 0;
+    }
+    .airline-card .info { flex: 1; min-width: 0; }
+    .airline-card .name { font-size: .85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .airline-card .iata { font-size: .75rem; color: var(--muted); }
+    .airline-card .links { display: flex; gap: .4rem; flex-shrink: 0; }
+    .airline-card .links a {
+      font-size: .7rem; font-weight: 600; padding: .2rem .5rem; border-radius: 5px;
+      text-decoration: none; white-space: nowrap;
+    }
+    .link-manage { background: var(--brand-light); color: var(--brand); }
+    .link-baggage { background: #fef3c7; color: #92400e; }
+
+    /* Booking lookup */
+    .lookup-row {
+      display: flex; gap: .75rem; margin-bottom: 1rem;
+    }
+    .lookup-row input {
+      flex: 1; padding: .65rem 1rem; border: 1px solid var(--border);
+      border-radius: 10px; font-size: .9rem; outline: none;
+    }
+    .lookup-row input:focus { border-color: var(--brand); }
+    .btn {
+      padding: .65rem 1.5rem; background: var(--brand); color: #fff; border: none;
+      border-radius: 10px; font-size: .9rem; font-weight: 700; cursor: pointer;
+    }
+    .btn:hover { background: var(--brand-dark); }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+    /* Results */
+    .result-section { margin-top: 1.5rem; }
+    .result-section h3 { font-size: .95rem; font-weight: 700; margin-bottom: .6rem; }
+    .flight-card {
+      background: var(--white); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1rem 1.2rem; margin-bottom: .75rem;
+    }
+    .flight-header {
+      display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem;
+    }
+    .flight-header img { width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: var(--bg); }
+    .flight-header .airline { font-weight: 700; font-size: .9rem; }
+    .flight-header .flight-num { color: var(--muted); font-size: .8rem; }
+    .flight-route {
+      display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; font-size: .88rem;
+    }
+    .flight-route .airport { font-weight: 600; }
+    .flight-route .arrow { color: var(--muted); }
+    .flight-route .time { font-size: .8rem; color: var(--muted); }
+    .flight-details {
+      display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: .82rem; color: var(--muted);
+    }
+    .flight-details .detail-label { font-weight: 600; color: var(--ink); }
+
+    .login-info {
+      background: var(--brand-light); border: 1px solid #a7f3d0; border-radius: 10px;
+      padding: 1rem 1.2rem; margin-bottom: .75rem;
+    }
+    .login-info h4 { font-size: .88rem; font-weight: 700; margin-bottom: .5rem; color: var(--brand-dark); }
+    .login-info .row { display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: .85rem; margin-bottom: .3rem; }
+    .login-info .label { font-weight: 600; color: var(--ink); min-width: 100px; }
+    .login-info .value { color: var(--ink); font-family: monospace; }
+
+    .airline-links {
+      display: flex; gap: .5rem; margin-top: .6rem; flex-wrap: wrap;
+    }
+    .airline-links a {
+      font-size: .8rem; font-weight: 600; padding: .3rem .7rem; border-radius: 6px;
+      text-decoration: none;
+    }
+
+    .msg-box {
+      padding: .8rem 1rem; border-radius: 10px; font-size: .88rem; margin: 1rem 0; display: none;
+    }
+    .msg-box.error { background: #fef2f2; border: 1px solid #fca5a5; color: var(--red); }
+    .msg-box.warning { background: #fffbeb; border: 1px solid #fcd34d; color: var(--amber); }
+    .msg-box.info { background: var(--brand-light); border: 1px solid #a7f3d0; color: var(--brand-dark); }
+
+    .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: .5rem; }
+
+    @media (max-width: 600px) {
+      .airline-grid { grid-template-columns: 1fr; }
+      .lookup-row { flex-direction: column; }
+      .flight-route { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+<nav>
+  <div class="nav-left">
+    <a href="/dashboard">
+      <img src="/static/momira-logo.png" alt="Momira">
+      <span class="nav-title" data-t="nav_title">Airline Information</span>
+    </a>
+  </div>
+  <div class="nav-right">
+    <div class="lang-switch">
+      <button class="lang-btn active" id="lang-en" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" id="lang-de" onclick="setLang('de')">DE</button>
+    </div>
+    <a href="/dashboard" class="btn-back">&larr; <span data-t="back">Dashboard</span></a>
+  </div>
+</nav>
+
+<main>
+  <h1 data-t="page_title">Airline Information</h1>
+  <p class="subtitle" data-t="page_subtitle">Search airlines or look up a booking to find manage-booking links and login details.</p>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-search" onclick="switchTab('search')" data-t="tab_search">Airline Search</button>
+    <button class="tab" id="tab-booking" onclick="switchTab('booking')" data-t="tab_booking">Booking Lookup</button>
+  </div>
+
+  <!-- Panel A: Airline Search -->
+  <div class="panel active" id="panel-search">
+    <div class="search-box">
+      <span class="icon">&#128269;</span>
+      <input type="text" id="airline-search" data-t-placeholder="search_placeholder" placeholder="Search by airline name or IATA code…" oninput="filterAirlines()">
+    </div>
+    <div class="airline-grid" id="airline-grid"></div>
+  </div>
+
+  <!-- Panel B: Booking Lookup -->
+  <div class="panel" id="panel-booking">
+    <div class="lookup-row">
+      <input type="text" id="booking-ref" data-t-placeholder="booking_placeholder" placeholder="Enter booking reference…" onkeydown="if(event.key==='Enter')lookupBooking()">
+      <button class="btn" id="lookup-btn" onclick="lookupBooking()" data-t="btn_lookup">Search</button>
+    </div>
+    <div class="msg-box" id="booking-msg"></div>
+    <div id="booking-results"></div>
+  </div>
+</main>
+
+<script>
+const T = {
+  en: {
+    nav_title: 'Airline Information',
+    back: 'Dashboard',
+    page_title: 'Airline Information',
+    page_subtitle: 'Search airlines or look up a booking to find manage-booking links and login details.',
+    tab_search: 'Airline Search',
+    tab_booking: 'Booking Lookup',
+    search_placeholder: 'Search by airline name or IATA code…',
+    booking_placeholder: 'Enter booking reference…',
+    btn_lookup: 'Search',
+    btn_searching: 'Searching…',
+    manage_booking: 'Manage Booking',
+    baggage_policy: 'Baggage',
+    no_results: 'No airlines match your search.',
+    section_flights: 'Flights in this booking',
+    section_login: 'Airline Login Details',
+    login_hint: 'Use these details to manage the booking directly on the airline website:',
+    lbl_pnr: 'PNR / File Key',
+    lbl_lastname: 'Last Name',
+    lbl_email: 'Booking Email',
+    lbl_cabin: 'Cabin',
+    lbl_fare: 'Fare',
+    section_baggage: 'Baggage Information',
+    baggage_hint: 'For the most accurate and up-to-date baggage rules, always check the airline website directly.',
+    err_not_found: 'Booking not found. Please double-check the reference number.',
+    err_not_found_retry: 'If the reference is correct, the data may not be synced yet — please try again in a few minutes.',
+    err_access_denied: 'You do not have access to this booking.',
+    err_generic: 'Something went wrong. Please try again later.',
+    empty_title: 'Enter a booking reference',
+    empty_text: 'We will find the airlines, PNR codes and login details for you.',
+  },
+  de: {
+    nav_title: 'Airline-Informationen',
+    back: 'Dashboard',
+    page_title: 'Airline-Informationen',
+    page_subtitle: 'Suche nach Airlines oder gib eine Buchungsnummer ein, um Manage-Booking-Links und Login-Daten zu finden.',
+    tab_search: 'Airline-Suche',
+    tab_booking: 'Buchungsabfrage',
+    search_placeholder: 'Nach Airline-Name oder IATA-Code suchen…',
+    booking_placeholder: 'Buchungsnummer eingeben…',
+    btn_lookup: 'Suchen',
+    btn_searching: 'Suche läuft…',
+    manage_booking: 'Manage Booking',
+    baggage_policy: 'Gepäck',
+    no_results: 'Keine Airlines gefunden.',
+    section_flights: 'Flüge in dieser Buchung',
+    section_login: 'Airline-Login-Daten',
+    login_hint: 'Mit diesen Daten kannst du die Buchung direkt auf der Airline-Webseite verwalten:',
+    lbl_pnr: 'PNR / File Key',
+    lbl_lastname: 'Nachname',
+    lbl_email: 'Buchungs-E-Mail',
+    lbl_cabin: 'Kabine',
+    lbl_fare: 'Tarif',
+    section_baggage: 'Gepäckinformationen',
+    baggage_hint: 'Für die aktuellsten Gepäckregeln bitte immer direkt auf der Airline-Webseite nachsehen.',
+    err_not_found: 'Buchung nicht gefunden. Bitte überprüfe die Buchungsnummer.',
+    err_not_found_retry: 'Falls die Nummer korrekt ist, sind die Daten eventuell noch nicht synchronisiert — bitte versuche es in ein paar Minuten erneut.',
+    err_access_denied: 'Du hast keinen Zugriff auf diese Buchung.',
+    err_generic: 'Etwas ist schiefgelaufen. Bitte versuche es später erneut.',
+    empty_title: 'Buchungsnummer eingeben',
+    empty_text: 'Wir finden die Airlines, PNR-Codes und Login-Daten für dich.',
+  }
+};
+
+let lang = 'en';
+let airlines = [];
+
+function setLang(l) {
+  lang = l;
+  document.getElementById('lang-en').classList.toggle('active', l === 'en');
+  document.getElementById('lang-de').classList.toggle('active', l === 'de');
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const k = el.getAttribute('data-t');
+    if (T[l][k]) el.textContent = T[l][k];
+  });
+  document.querySelectorAll('[data-t-placeholder]').forEach(el => {
+    const k = el.getAttribute('data-t-placeholder');
+    if (T[l][k]) el.placeholder = T[l][k];
+  });
+  renderAirlines();
+  // Re-render booking results if any
+  const existing = document.getElementById('booking-results');
+  if (existing._lastData) renderBookingResults(existing._lastData);
+}
+
+function t(k) { return T[lang][k] || k; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// --- Tabs ---
+function switchTab(tab) {
+  document.getElementById('tab-search').classList.toggle('active', tab === 'search');
+  document.getElementById('tab-booking').classList.toggle('active', tab === 'booking');
+  document.getElementById('panel-search').classList.toggle('active', tab === 'search');
+  document.getElementById('panel-booking').classList.toggle('active', tab === 'booking');
+}
+
+// --- Airlines ---
+function getToken() { return localStorage.getItem('sk_token'); }
+
+async function loadAirlines() {
+  try {
+    const res = await fetch('/api/airlines', {
+      headers: { 'Authorization': 'Bearer ' + getToken() }
+    });
+    if (res.status === 401) { window.location.href = '/'; return; }
+    airlines = await res.json();
+    renderAirlines();
+  } catch (e) {
+    console.error('Failed to load airlines:', e);
+  }
+}
+
+function filterAirlines() { renderAirlines(); }
+
+function renderAirlines() {
+  const q = (document.getElementById('airline-search').value || '').toLowerCase().trim();
+  const filtered = q
+    ? airlines.filter(a => a.name.toLowerCase().includes(q) || a.iata.toLowerCase().includes(q))
+    : airlines;
+
+  const grid = document.getElementById('airline-grid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>${t('no_results')}</p></div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(a => `
+    <div class="airline-card">
+      <img src="${esc(a.logo_url)}" alt="${esc(a.iata)}" onerror="this.style.display='none'">
+      <div class="info">
+        <div class="name" title="${esc(a.name)}">${esc(a.name)}</div>
+        <div class="iata">${esc(a.iata)}</div>
+      </div>
+      <div class="links">
+        ${a.manage_booking_url ? `<a href="${esc(a.manage_booking_url)}" target="_blank" class="link-manage">${t('manage_booking')}</a>` : ''}
+        ${a.baggage_url ? `<a href="${esc(a.baggage_url)}" target="_blank" class="link-baggage">${t('baggage_policy')}</a>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// --- Booking Lookup ---
+function findAirline(code) {
+  if (!code) return null;
+  return airlines.find(a => a.iata === code.toUpperCase());
+}
+
+async function lookupBooking() {
+  const ref = document.getElementById('booking-ref').value.trim();
+  if (!ref) return;
+  const btn = document.getElementById('lookup-btn');
+  const msg = document.getElementById('booking-msg');
+  const results = document.getElementById('booking-results');
+  msg.style.display = 'none';
+  results.innerHTML = '';
+  results._lastData = null;
+  btn.disabled = true;
+  btn.textContent = t('btn_searching');
+
+  try {
+    const res = await fetch(`/api/booking-lookup/${encodeURIComponent(ref)}`, {
+      headers: { 'Authorization': 'Bearer ' + getToken() }
+    });
+    if (res.status === 401) { window.location.href = '/'; return; }
+
+    if (res.status === 404) {
+      msg.className = 'msg-box warning';
+      msg.innerHTML = `<strong>${t('err_not_found')}</strong><br>${t('err_not_found_retry')}`;
+      msg.style.display = 'block';
+      return;
+    }
+    if (res.status === 403) {
+      msg.className = 'msg-box error';
+      msg.textContent = t('err_access_denied');
+      msg.style.display = 'block';
+      return;
+    }
+    if (!res.ok) {
+      msg.className = 'msg-box error';
+      msg.textContent = t('err_generic');
+      msg.style.display = 'block';
+      return;
+    }
+
+    const data = await res.json();
+    results._lastData = data;
+    renderBookingResults(data);
+  } catch (e) {
+    msg.className = 'msg-box error';
+    msg.textContent = t('err_generic');
+    msg.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('btn_lookup');
+  }
+}
+
+function renderBookingResults(data) {
+  const results = document.getElementById('booking-results');
+  if (!data || !data.flights || !data.flights.length) {
+    results.innerHTML = `<div class="empty-state"><p>${t('err_not_found')}</p></div>`;
+    return;
+  }
+
+  // Collect unique airlines
+  const seen = new Set();
+  const uniqueAirlines = [];
+  for (const f of data.flights) {
+    const code = f.airlineCode;
+    if (code && !seen.has(code)) {
+      seen.add(code);
+      uniqueAirlines.push({ code, name: f.airlineName, pnr: f.airlineReference });
+    }
+  }
+
+  let html = '';
+
+  // Login info section
+  html += `<div class="result-section">
+    <h3>${t('section_login')}</h3>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:.6rem">${t('login_hint')}</p>`;
+
+  for (const ua of uniqueAirlines) {
+    const airline = findAirline(ua.code);
+    const pnr = ua.pnr || '—';
+    const lastName = data.contactLastName || (data.passengers.length ? data.passengers[0].lastName : '') || '—';
+    const email = data.contactEmail || '—';
+
+    html += `<div class="login-info">
+      <h4 style="display:flex;align-items:center;gap:.5rem">
+        ${airline ? `<img src="${esc(airline.logo_url)}" style="width:24px;height:24px;border-radius:4px" onerror="this.style.display='none'">` : ''}
+        ${esc(ua.name || ua.code)}
+      </h4>
+      <div class="row"><span class="label">${t('lbl_pnr')}:</span> <span class="value">${esc(pnr)}</span></div>
+      <div class="row"><span class="label">${t('lbl_lastname')}:</span> <span class="value">${esc(lastName)}</span></div>
+      <div class="row"><span class="label">${t('lbl_email')}:</span> <span class="value">${esc(email)}</span></div>
+      <div class="airline-links">
+        ${airline && airline.manage_booking_url ? `<a href="${esc(airline.manage_booking_url)}" target="_blank" class="link-manage">${t('manage_booking')} &rarr;</a>` : ''}
+        ${airline && airline.baggage_url ? `<a href="${esc(airline.baggage_url)}" target="_blank" class="link-baggage">${t('baggage_policy')} &rarr;</a>` : ''}
+      </div>
+    </div>`;
+  }
+  html += '</div>';
+
+  // Flights section
+  html += `<div class="result-section">
+    <h3>${t('section_flights')}</h3>`;
+
+  for (const f of data.flights) {
+    const airline = findAirline(f.airlineCode);
+    const depDate = f.departureDate ? new Date(f.departureDate) : null;
+    const arrDate = f.arrivalDate ? new Date(f.arrivalDate) : null;
+    const depTime = depDate ? depDate.toLocaleTimeString(lang === 'de' ? 'de-DE' : 'en-GB', {hour:'2-digit',minute:'2-digit'}) : '';
+    const arrTime = arrDate ? arrDate.toLocaleTimeString(lang === 'de' ? 'de-DE' : 'en-GB', {hour:'2-digit',minute:'2-digit'}) : '';
+    const depDateStr = depDate ? depDate.toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', {day:'2-digit',month:'short',year:'numeric'}) : '';
+
+    html += `<div class="flight-card">
+      <div class="flight-header">
+        ${airline ? `<img src="${esc(airline.logo_url)}" onerror="this.style.display='none'">` : ''}
+        <div>
+          <span class="airline">${esc(f.airlineName || f.airlineCode)}</span>
+          <span class="flight-num">${esc(f.flightNumber)}</span>
+        </div>
+      </div>
+      <div class="flight-route">
+        <span class="airport">${esc(f.departureAirport)}</span>
+        ${f.departureAirportName ? `<span class="time">${esc(f.departureAirportName)}</span>` : ''}
+        ${depTime ? `<span class="time">${depTime}</span>` : ''}
+        <span class="arrow">&rarr;</span>
+        <span class="airport">${esc(f.arrivalAirport)}</span>
+        ${f.arrivalAirportName ? `<span class="time">${esc(f.arrivalAirportName)}</span>` : ''}
+        ${arrTime ? `<span class="time">${arrTime}</span>` : ''}
+      </div>
+      <div class="flight-details">
+        ${depDateStr ? `<span>${depDateStr}</span>` : ''}
+        ${f.cabinClass ? `<span><span class="detail-label">${t('lbl_cabin')}:</span> ${esc(f.cabinClass)}</span>` : ''}
+        ${f.fareType ? `<span><span class="detail-label">${t('lbl_fare')}:</span> ${esc(f.fareType)}</span>` : ''}
+      </div>
+    </div>`;
+  }
+  html += '</div>';
+
+  // Baggage section
+  if (data.baggageInfo && data.baggageInfo.length) {
+    html += `<div class="result-section">
+      <h3>${t('section_baggage')}</h3>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:.5rem">${t('baggage_hint')}</p>`;
+    for (const b of data.baggageInfo) {
+      html += `<div style="font-size:.85rem;margin-bottom:.3rem">${esc(b.description || JSON.stringify(b))}</div>`;
+    }
+    html += '</div>';
+  }
+
+  results.innerHTML = html;
+}
+
+// --- Init ---
+if (!getToken()) { window.location.href = '/'; }
+loadAirlines();
+if (navigator.language && navigator.language.startsWith('de')) setLang('de');
+</script>
+</body>
+</html>

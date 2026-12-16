@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import html as _html
 import io
+import json
 import os
 import tempfile
 from contextlib import asynccontextmanager
@@ -2375,6 +2376,132 @@ async def get_package_info(
 
 
 # --------------------------------------------------------------------------
+# Airline Information (booking lookup + airline directory)
+# --------------------------------------------------------------------------
+
+@app.get("/airline-info", response_class=HTMLResponse)
+async def airline_info_page():
+    html_path = os.path.join(os.path.dirname(__file__), "static", "airline-info.html")
+    with open(html_path, encoding="utf-8") as f:
+        return f.read()
+
+
+@app.get("/api/airlines")
+async def list_airlines(_agent: Agent = Depends(current_agent)):
+    json_path = os.path.join(os.path.dirname(__file__), "static", "airlines.json")
+    with open(json_path, encoding="utf-8") as f:
+        return json.loads(f.read())
+
+
+@app.get("/api/booking-lookup/{reference}")
+async def booking_lookup(
+    reference: str,
+    agent: Agent = Depends(current_agent),
+):
+    reference = reference.strip()
+    if not reference:
+        raise HTTPException(status_code=400, detail="Booking reference is required.")
+
+    client = sk.shared_client()
+    try:
+        data = await _tc_call(client.get_booking, reference)
+    except sk.TCError as exc:
+        error_msg = str(exc)
+        if "404" in error_msg or "not found" in error_msg.lower():
+            raise HTTPException(status_code=404, detail="BOOKING_NOT_FOUND")
+        raise HTTPException(status_code=502, detail=f"TC API error: {error_msg}")
+
+    # The response may be a single BookedTripVO or wrapped in a list
+    trip = data
+    if isinstance(data, list):
+        trip = data[0] if data else None
+    if isinstance(data, dict) and "bookedTrip" in data:
+        trips = data["bookedTrip"]
+        trip = trips[0] if trips else None
+    if not trip:
+        raise HTTPException(status_code=404, detail="BOOKING_NOT_FOUND")
+
+    # Access control: agents can only see their own agency's bookings
+    if agent.role != "admin":
+        booking_agency = trip.get("originalBookingAgency") or ""
+        agent_tc_id = agent.tc_agency_id or ""
+        if not agent_tc_id or booking_agency != agent_tc_id:
+            raise HTTPException(status_code=403, detail="ACCESS_DENIED")
+
+    # Extract flight segments from transportservice
+    flights = []
+    for ts in trip.get("transportservice") or []:
+        airline_name = ts.get("airlineName") or ""
+        pnr = ts.get("providerBookingReference") or ""
+        for seg in ts.get("segment") or []:
+            flights.append({
+                "flightNumber": seg.get("flightNumber") or "",
+                "airlineCode": seg.get("marketingAirlineCode") or seg.get("operatingAirlineCode") or "",
+                "airlineName": airline_name,
+                "airlineReference": seg.get("airlineReference") or pnr,
+                "departureAirport": seg.get("departureAirport") or "",
+                "departureAirportName": seg.get("departureAirportName") or "",
+                "arrivalAirport": seg.get("arrivalAirport") or "",
+                "arrivalAirportName": seg.get("arrivalAirportName") or "",
+                "departureDate": seg.get("departureDate") or "",
+                "arrivalDate": seg.get("arrivalDate") or "",
+                "cabinClass": seg.get("cabinClass") or "",
+                "fareType": seg.get("fareType") or "",
+            })
+
+    # Also extract from manualServices.transport if present
+    manual = trip.get("manualServices") or {}
+    for mt in manual.get("transport") or []:
+        flights.append({
+            "flightNumber": mt.get("flightNumber") or "",
+            "airlineCode": (mt.get("company") or "")[:2],
+            "airlineName": mt.get("company") or "",
+            "airlineReference": mt.get("pnr") or "",
+            "departureAirport": mt.get("origin") or "",
+            "departureAirportName": "",
+            "arrivalAirport": mt.get("destination") or "",
+            "arrivalAirportName": "",
+            "departureDate": mt.get("departureHour") or "",
+            "arrivalDate": mt.get("arrivalHour") or "",
+            "cabinClass": "",
+            "fareType": "",
+        })
+
+    # Extract passenger info (contact person + last name for airline login)
+    contact = trip.get("contactPerson") or {}
+    passengers = []
+    for dist in trip.get("distribution") or []:
+        for person in dist.get("person") or []:
+            passengers.append({
+                "name": person.get("name") or "",
+                "lastName": person.get("lastName") or "",
+            })
+    if not passengers and contact:
+        passengers.append({
+            "name": contact.get("name") or "",
+            "lastName": contact.get("lastName") or "",
+        })
+
+    # Baggage info from transport services
+    baggage_info = []
+    for ts in trip.get("transportservice") or []:
+        for bag in ts.get("baggage") or []:
+            baggage_info.append(bag)
+        if ts.get("includedBaggage"):
+            baggage_info.append({"description": ts["includedBaggage"]})
+
+    return {
+        "bookingReference": trip.get("bookingReference") or reference,
+        "status": trip.get("status") or "",
+        "contactEmail": contact.get("email") or "",
+        "contactLastName": contact.get("lastName") or "",
+        "flights": flights,
+        "passengers": passengers,
+        "baggageInfo": baggage_info,
+    }
+
+
+# --------------------------------------------------------------------------
 # Agency Registration (public form + admin approval workflow)
 # --------------------------------------------------------------------------
 
@@ -2683,6 +2810,7 @@ async def admin_approve_agency(
         email=reg.email,
         password_hash=hash_password(password),
         agency_name=reg.agency_name,
+        tc_agency_id=tc_agency_id,
         role="agent",
     )
     db.add(agent)

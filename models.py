@@ -57,6 +57,9 @@ class Agent(Base):
     google_review_url: Mapped[str | None] = mapped_column(String(2048))    # agent's own Google review link
     tripadvisor_url: Mapped[str | None] = mapped_column(String(2048))      # agent's TripAdvisor link
 
+    # TC Agency ID — links this account to a Travel Compositor agency
+    tc_agency_id: Mapped[str | None] = mapped_column(String(80))
+
     # Role: "admin" can manage all agents; "agent" is a travel agency account
     role: Mapped[str] = mapped_column(String(10), default="agent", nullable=False)
 

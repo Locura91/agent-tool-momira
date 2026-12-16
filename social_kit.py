@@ -196,6 +196,12 @@ class TCClient:
         result = self.get(f"/agency/{self.config.microsite}")
         return result.get("agency", []) if isinstance(result, dict) else []
 
+    # -- booking lookup -----------------------------------------------------
+
+    def get_booking(self, booking_reference: str) -> Dict[str, Any]:
+        """GET /booking/getBookings/{micrositeId}/{bookingReference}"""
+        return self.get(f"/booking/getBookings/{self.config.microsite}/{booking_reference}")
+
     # -- the three package endpoints ----------------------------------------
 
     def info(self, package_id: str, lang: str = "PL") -> Dict[str, Any]:

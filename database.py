@@ -44,6 +44,7 @@ async def _migrate(conn) -> None:
         "ALTER TABLE agency_registrations ADD COLUMN billing_email TEXT",
         "ALTER TABLE agency_registrations ADD COLUMN logo_data TEXT",
         "ALTER TABLE agency_registrations ADD COLUMN postal_code TEXT",
+        "ALTER TABLE agents ADD COLUMN tc_agency_id TEXT",
     ]
     for sql in migrations:
         try:
