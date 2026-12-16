@@ -857,7 +857,7 @@
   {
     "rank": 96,
     "name": "LEVEL",
-    "iata": "IB",
+    "iata": "LV",
     "logo_url": "https://logo.clearbit.com/flylevel.com",
     "website": "https://www.flylevel.com/",
     "manage_booking_url": "https://www.flylevel.com/en/manage-booking/",
@@ -888,7 +888,7 @@
     "logo_url": "https://logo.clearbit.com/sunphuquocairways.com",
     "website": "https://sunphuquocairways.com/",
     "manage_booking_url": "https://sunphuquocairways.com/",
-    "baggage_url": "https://sunphuquocairways.com/"
+    "baggage_url": ""
   },
   {
     "rank": 100,

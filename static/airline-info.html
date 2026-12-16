@@ -70,31 +70,47 @@
       color: var(--muted); font-size: .9rem;
     }
 
-    /* Airline cards */
-    .airline-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: .75rem;
+    /* Autocomplete dropdown */
+    .autocomplete-wrap { position: relative; }
+    .dropdown {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 50;
+      background: var(--white); border: 1px solid var(--border); border-top: none;
+      border-radius: 0 0 10px 10px; max-height: 320px; overflow-y: auto;
+      box-shadow: 0 8px 24px rgba(0,0,0,.1); display: none;
     }
-    .airline-card {
-      background: var(--white); border: 1px solid var(--border); border-radius: 10px;
-      padding: .75rem 1rem; display: flex; align-items: center; gap: .75rem;
-      transition: border-color .15s;
+    .dropdown.open { display: block; }
+    .dd-item {
+      display: flex; align-items: center; gap: .75rem; padding: .6rem 1rem;
+      cursor: pointer; border-bottom: 1px solid var(--border); text-decoration: none; color: var(--ink);
     }
-    .airline-card:hover { border-color: var(--brand); }
-    .airline-card img {
-      width: 36px; height: 36px; border-radius: 6px; object-fit: contain;
+    .dd-item:last-child { border-bottom: none; }
+    .dd-item:hover, .dd-item.active { background: var(--brand-light); }
+    .dd-item img {
+      width: 32px; height: 32px; border-radius: 6px; object-fit: contain;
       background: var(--bg); flex-shrink: 0;
     }
-    .airline-card .info { flex: 1; min-width: 0; }
-    .airline-card .name { font-size: .85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .airline-card .iata { font-size: .75rem; color: var(--muted); }
-    .airline-card .links { display: flex; gap: .4rem; flex-shrink: 0; }
-    .airline-card .links a {
-      font-size: .7rem; font-weight: 600; padding: .2rem .5rem; border-radius: 5px;
-      text-decoration: none; white-space: nowrap;
+    .dd-item .info { flex: 1; min-width: 0; }
+    .dd-item .name { font-size: .85rem; font-weight: 600; }
+    .dd-item .iata { font-size: .75rem; color: var(--muted); }
+
+    /* Selected airline detail card */
+    .airline-detail {
+      background: var(--white); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.2rem 1.5rem; margin-top: 1rem;
+    }
+    .airline-detail .header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .airline-detail .header img { width: 48px; height: 48px; border-radius: 8px; object-fit: contain; background: var(--bg); }
+    .airline-detail .header .name { font-size: 1.1rem; font-weight: 700; }
+    .airline-detail .header .iata { font-size: .85rem; color: var(--muted); }
+    .airline-detail .action-links { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .airline-detail .action-links a {
+      display: inline-flex; align-items: center; gap: .4rem;
+      font-size: .88rem; font-weight: 600; padding: .5rem 1rem; border-radius: 8px;
+      text-decoration: none;
     }
     .link-manage { background: var(--brand-light); color: var(--brand); }
     .link-baggage { background: #fef3c7; color: #92400e; }
+    .link-website { background: #f3f4f6; color: var(--ink); }
 
     /* Booking lookup */
     .lookup-row {
@@ -164,7 +180,6 @@
     .empty-state .icon { font-size: 2.5rem; margin-bottom: .5rem; }
 
     @media (max-width: 600px) {
-      .airline-grid { grid-template-columns: 1fr; }
       .lookup-row { flex-direction: column; }
       .flight-route { flex-wrap: wrap; }
     }
@@ -198,11 +213,14 @@
 
   <!-- Panel A: Airline Search -->
   <div class="panel active" id="panel-search">
-    <div class="search-box">
-      <span class="icon">&#128269;</span>
-      <input type="text" id="airline-search" data-t-placeholder="search_placeholder" placeholder="Search by airline name or IATA code…" oninput="filterAirlines()">
+    <div class="autocomplete-wrap">
+      <div class="search-box">
+        <span class="icon">&#128269;</span>
+        <input type="text" id="airline-search" data-t-placeholder="search_placeholder" placeholder="Search by airline name or IATA code…" autocomplete="off" oninput="onSearchInput()" onfocus="onSearchInput()" onkeydown="onSearchKey(event)">
+      </div>
+      <div class="dropdown" id="airline-dropdown"></div>
     </div>
-    <div class="airline-grid" id="airline-grid"></div>
+    <div id="airline-detail"></div>
   </div>
 
   <!-- Panel B: Booking Lookup -->
@@ -232,6 +250,7 @@ const T = {
     manage_booking: 'Manage Booking',
     baggage_policy: 'Baggage',
     no_results: 'No airlines match your search.',
+    website: 'Website',
     section_flights: 'Flights in this booking',
     section_login: 'Airline Login Details',
     login_hint: 'Use these details to manage the booking directly on the airline website:',
@@ -263,6 +282,7 @@ const T = {
     manage_booking: 'Manage Booking',
     baggage_policy: 'Gepäck',
     no_results: 'Keine Airlines gefunden.',
+    website: 'Webseite',
     section_flights: 'Flüge in dieser Buchung',
     section_login: 'Airline-Login-Daten',
     login_hint: 'Mit diesen Daten kannst du die Buchung direkt auf der Airline-Webseite verwalten:',
@@ -297,7 +317,9 @@ function setLang(l) {
     const k = el.getAttribute('data-t-placeholder');
     if (T[l][k]) el.placeholder = T[l][k];
   });
-  renderAirlines();
+  // Re-render selected airline if any
+  const selDetail = document.getElementById('airline-detail');
+  if (selDetail && selDetail._lastAirline) showAirlineDetail(selDetail._lastAirline);
   // Re-render booking results if any
   const existing = document.getElementById('booking-results');
   if (existing._lastData) renderBookingResults(existing._lastData);
@@ -324,39 +346,83 @@ async function loadAirlines() {
     });
     if (res.status === 401) { window.location.href = '/'; return; }
     airlines = await res.json();
-    renderAirlines();
   } catch (e) {
     console.error('Failed to load airlines:', e);
   }
 }
 
-function filterAirlines() { renderAirlines(); }
+let ddIndex = -1;
 
-function renderAirlines() {
+function onSearchInput() {
   const q = (document.getElementById('airline-search').value || '').toLowerCase().trim();
-  const filtered = q
-    ? airlines.filter(a => a.name.toLowerCase().includes(q) || a.iata.toLowerCase().includes(q))
-    : airlines;
-
-  const grid = document.getElementById('airline-grid');
+  const dd = document.getElementById('airline-dropdown');
+  ddIndex = -1;
+  if (!q || q.length < 1) { dd.classList.remove('open'); return; }
+  const filtered = airlines.filter(a => a.name.toLowerCase().includes(q) || a.iata.toLowerCase().includes(q)).slice(0, 8);
   if (!filtered.length) {
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>${t('no_results')}</p></div>`;
+    dd.innerHTML = `<div style="padding:.8rem 1rem;color:var(--muted);font-size:.85rem">${t('no_results')}</div>`;
+    dd.classList.add('open');
     return;
   }
-  grid.innerHTML = filtered.map(a => `
-    <div class="airline-card">
+  dd.innerHTML = filtered.map((a, i) => `
+    <div class="dd-item" data-idx="${i}" onmousedown="selectAirline('${esc(a.iata)}')">
       <img src="${esc(a.logo_url)}" alt="${esc(a.iata)}" onerror="this.style.display='none'">
       <div class="info">
-        <div class="name" title="${esc(a.name)}">${esc(a.name)}</div>
+        <div class="name">${esc(a.name)}</div>
         <div class="iata">${esc(a.iata)}</div>
-      </div>
-      <div class="links">
-        ${a.manage_booking_url ? `<a href="${esc(a.manage_booking_url)}" target="_blank" class="link-manage">${t('manage_booking')}</a>` : ''}
-        ${a.baggage_url ? `<a href="${esc(a.baggage_url)}" target="_blank" class="link-baggage">${t('baggage_policy')}</a>` : ''}
       </div>
     </div>
   `).join('');
+  dd.classList.add('open');
 }
+
+function onSearchKey(e) {
+  const dd = document.getElementById('airline-dropdown');
+  const items = dd.querySelectorAll('.dd-item');
+  if (!items.length || !dd.classList.contains('open')) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); ddIndex = Math.min(ddIndex + 1, items.length - 1); highlightDD(items); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); ddIndex = Math.max(ddIndex - 1, 0); highlightDD(items); }
+  else if (e.key === 'Enter' && ddIndex >= 0) { e.preventDefault(); items[ddIndex].onmousedown(); }
+  else if (e.key === 'Escape') { dd.classList.remove('open'); }
+}
+
+function highlightDD(items) {
+  items.forEach((el, i) => el.classList.toggle('active', i === ddIndex));
+  if (items[ddIndex]) items[ddIndex].scrollIntoView({ block: 'nearest' });
+}
+
+function selectAirline(iata) {
+  const a = airlines.find(x => x.iata === iata);
+  if (!a) return;
+  document.getElementById('airline-dropdown').classList.remove('open');
+  document.getElementById('airline-search').value = a.name;
+  showAirlineDetail(a);
+}
+
+function showAirlineDetail(a) {
+  document.getElementById('airline-detail').innerHTML = `
+    <div class="airline-detail">
+      <div class="header">
+        <img src="${esc(a.logo_url)}" onerror="this.style.display='none'">
+        <div>
+          <div class="name">${esc(a.name)}</div>
+          <div class="iata">${esc(a.iata)}</div>
+        </div>
+      </div>
+      <div class="action-links">
+        ${a.manage_booking_url ? `<a href="${esc(a.manage_booking_url)}" target="_blank" class="link-manage">${t('manage_booking')} &rarr;</a>` : ''}
+        ${a.baggage_url ? `<a href="${esc(a.baggage_url)}" target="_blank" class="link-baggage">${t('baggage_policy')} &rarr;</a>` : ''}
+        ${a.website ? `<a href="${esc(a.website)}" target="_blank" class="link-website">${t('website') || 'Website'} &rarr;</a>` : ''}
+      </div>
+    </div>`;
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', e => {
+  if (!e.target.closest('.autocomplete-wrap')) {
+    document.getElementById('airline-dropdown').classList.remove('open');
+  }
+});
 
 // --- Booking Lookup ---
 function findAirline(code) {
