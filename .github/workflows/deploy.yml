@@ -22,5 +22,11 @@ jobs:
             git stash --include-untracked || true
             git pull --ff-only origin main
             echo "=== After: $(git rev-parse --short HEAD) ==="
+            # Ensure Nginx allows file uploads (1MB doc + 500KB logo + overhead)
+            if ! grep -q 'client_max_body_size' /etc/nginx/sites-enabled/agent.momira.travel 2>/dev/null; then
+              sed -i '/server_name agent.momira.travel/a\    client_max_body_size 5M;' /etc/nginx/sites-enabled/agent.momira.travel
+              systemctl reload nginx
+              echo "=== Nginx: added client_max_body_size 5M ==="
+            fi
             systemctl restart momira-agent
             echo "=== Deploy complete ==="

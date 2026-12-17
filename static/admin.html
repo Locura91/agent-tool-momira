@@ -243,6 +243,18 @@
     if (res && res.ok) loadAgents();
   }
 
+  async function downloadFile(url, name) {
+    const res = await fetch(url, { headers: { Authorization: 'Bearer ' + localStorage.getItem('sk_token') } });
+    if (!res.ok) { alert('Download failed: ' + res.status); return; }
+    const blob = await res.blob();
+    const ext = (res.headers.get('content-type') || '').includes('pdf') ? 'pdf' : res.headers.get('content-type')?.includes('png') ? 'png' : 'jpg';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name + '.' + ext;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
   function esc(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
@@ -289,8 +301,8 @@
         <tr><td style="padding:4px 8px;font-weight:600;">Tax Number</td><td style="padding:4px 8px;">${esc(r.tax_number || '—')}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">VAT ID</td><td style="padding:4px 8px;">${esc(r.vat_id || '—')}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">Billing Email</td><td style="padding:4px 8px;">${esc(r.billing_email || '—')}</td></tr>
-        <tr><td style="padding:4px 8px;font-weight:600;">Document</td><td style="padding:4px 8px;">${r.has_document ? '<a href="/admin/agency-registrations/'+r.id+'/document" download style="color:var(--brand);font-weight:600">⬇ Download &amp; save locally</a>' : '—'}</td></tr>
-        <tr><td style="padding:4px 8px;font-weight:600;">Logo</td><td style="padding:4px 8px;">${r.has_logo ? '<img src="/admin/agency-registrations/'+r.id+'/logo" style="max-width:80px;max-height:80px;border-radius:8px;border:1px solid var(--border);"> <a href="/admin/agency-registrations/'+r.id+'/logo" download style="color:var(--brand);margin-left:.5rem">⬇ Download</a>' : '—'}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Document</td><td style="padding:4px 8px;">${r.has_document ? '<a href="#" onclick="downloadFile(\\'/admin/agency-registrations/'+r.id+'/document\\', \\'document\\');return false" style="color:var(--brand);font-weight:600">⬇ Download &amp; save locally</a>' : '—'}</td></tr>
+        <tr><td style="padding:4px 8px;font-weight:600;">Logo</td><td style="padding:4px 8px;">${r.has_logo ? '<a href="#" onclick="downloadFile(\\'/admin/agency-registrations/'+r.id+'/logo\\', \\'logo\\');return false" style="color:var(--brand);font-weight:600">⬇ Download</a>' : '—'}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">TC Agency ID</td><td style="padding:4px 8px;">${esc(r.tc_agency_id || '—')}</td></tr>
         <tr><td style="padding:4px 8px;font-weight:600;">Status</td><td style="padding:4px 8px;font-weight:700;">${esc(r.status)}</td></tr>
         ${r.reject_reason ? '<tr><td style="padding:4px 8px;font-weight:600;">Reject Reason</td><td style="padding:4px 8px;">'+esc(r.reject_reason)+'</td></tr>' : ''}

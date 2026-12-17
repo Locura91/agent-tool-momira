@@ -2555,8 +2555,8 @@ async def submit_agency_registration(
     doc_data = None
     if commercial_register and commercial_register.filename:
         raw = await commercial_register.read()
-        if len(raw) > 5 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="File must be smaller than 5 MB.")
+        if len(raw) > 1 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="File must be smaller than 1 MB.")
         import base64
         ct = commercial_register.content_type or "application/octet-stream"
         doc_data = f"data:{ct};base64,{base64.b64encode(raw).decode()}"
