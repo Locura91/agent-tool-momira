@@ -2570,24 +2570,28 @@ async def submit_agency_registration(
     await db.commit()
     await db.refresh(reg)
 
-    _loop = asyncio.get_running_loop()
-    try:
-        await _loop.run_in_executor(None, lambda: mailer.send_agency_registration_notification(
-            agency_name=reg.agency_name,
-            contact_person=reg.contact_person,
-            email=reg.email,
-            street=reg.street,
-            city=reg.city,
-            country=reg.country,
-            whatsapp_number=reg.whatsapp_number or "",
-            tax_number=reg.tax_number or "",
-            vat_id=reg.vat_id or "",
-            billing_email=reg.billing_email or reg.email,
-            has_document=bool(doc_data),
-            registration_id=reg.id,
-        ))
-    except Exception as exc:
-        print(f"[mailer] agency registration notification failed: {exc}")
+    # Send notification email in the background — don't block the response
+    async def _send_notification():
+        _loop = asyncio.get_running_loop()
+        try:
+            await _loop.run_in_executor(None, lambda: mailer.send_agency_registration_notification(
+                agency_name=reg.agency_name,
+                contact_person=reg.contact_person,
+                email=reg.email,
+                street=reg.street,
+                city=reg.city,
+                country=reg.country,
+                whatsapp_number=reg.whatsapp_number or "",
+                tax_number=reg.tax_number or "",
+                vat_id=reg.vat_id or "",
+                billing_email=reg.billing_email or reg.email,
+                has_document=bool(doc_data),
+                registration_id=reg.id,
+            ))
+        except Exception as exc:
+            print(f"[mailer] agency registration notification failed: {exc}")
+
+    asyncio.create_task(_send_notification())
 
     return HTMLResponse(content=_agency_thank_you_html(reg.agency_name, reg.contact_person, "de" if "Herr" in reg.contact_person or "Frau" in reg.contact_person else "en"), status_code=200)
 

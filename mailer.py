@@ -392,11 +392,11 @@ def _smtp_send(msg: EmailMessage) -> None:
     password = _cfg("SMTP_PASS")
     ctx = ssl.create_default_context()
     if port == 465:
-        with smtplib.SMTP_SSL(host, port, context=ctx) as s:
+        with smtplib.SMTP_SSL(host, port, context=ctx, timeout=15) as s:
             s.login(user, password)
             s.send_message(msg)
     else:
-        with smtplib.SMTP(host, port) as s:
+        with smtplib.SMTP(host, port, timeout=15) as s:
             s.ehlo()
             s.starttls(context=ctx)
             s.login(user, password)
