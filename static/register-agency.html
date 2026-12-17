@@ -222,9 +222,9 @@
 
     <div class="section" data-t="section_uploads">Documents &amp; Logo</div>
 
-    <label data-t="lbl_commercial_register">Official Document (Commercial Register, Business License, etc. — PDF, JPG, PNG — max 5 MB)</label>
+    <label data-t="lbl_commercial_register">Official Document <span class="req">*</span> (Commercial Register, Business License, etc. — PDF, JPG, PNG — max 5 MB)</label>
     <div class="file-area" id="file-area" onclick="document.getElementById('file-input').click()">
-      <input type="file" name="commercial_register" id="file-input" accept=".pdf,.jpg,.jpeg,.png">
+      <input type="file" name="commercial_register" id="file-input" accept=".pdf,.jpg,.jpeg,.png" required>
       <span id="file-label" data-t="file_placeholder">Click to upload or drag &amp; drop</span>
     </div>
 
@@ -271,7 +271,7 @@ const T = {
     lbl_tax_number: 'Tax Number <span class="req">*</span>',
     lbl_vat_id: 'VAT ID <span class="req">*</span>',
     section_uploads: 'Documents &amp; Logo',
-    lbl_commercial_register: 'Official Document (Commercial Register, Business License, etc. — PDF, JPG, PNG — max 5 MB)',
+    lbl_commercial_register: 'Official Document <span class="req">*</span> (Commercial Register, Business License, etc. — PDF, JPG, PNG — max 5 MB)',
     file_placeholder: 'Click to upload or drag &amp; drop',
     lbl_logo: 'Agency Logo — optional (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)',
     logo_placeholder: 'Click to upload or drag &amp; drop',
@@ -305,7 +305,7 @@ const T = {
     lbl_tax_number: 'Steuernummer <span class="req">*</span>',
     lbl_vat_id: 'USt-IdNr. <span class="req">*</span>',
     section_uploads: 'Dokumente &amp; Logo',
-    lbl_commercial_register: 'Offizielles Dokument (Handelsregister, Gewerbeschein o.Ä. — PDF, JPG, PNG — max. 5 MB)',
+    lbl_commercial_register: 'Offizielles Dokument <span class="req">*</span> (Handelsregister, Gewerbeschein o.Ä. — PDF, JPG, PNG — max. 5 MB)',
     file_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
     lbl_logo: 'Agentur-Logo — optional (JPG, PNG — max. 500 KB, empfohlen 200 &times; 200 px)',
     logo_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
@@ -433,6 +433,15 @@ document.getElementById('reg-form').addEventListener('submit', function(e) {
     err.style.display = 'block';
     newCaptcha();
     document.getElementById('captcha-input').focus();
+    return;
+  }
+
+  // Check official document
+  if (!document.getElementById('file-input').files.length) {
+    e.preventDefault();
+    err.textContent = currentLang === 'de' ? 'Bitte lade ein offizielles Dokument hoch.' : 'Please upload an official document.';
+    err.style.display = 'block';
+    document.getElementById('file-area').scrollIntoView({behavior:'smooth'});
     return;
   }
 
