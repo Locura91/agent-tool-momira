@@ -2742,6 +2742,18 @@ async def admin_get_registration_logo(
     return Response(content=raw, media_type=ct)
 
 
+_COUNTRY_CODE = {
+    "Austria": "AT", "Belgium": "BE", "Bulgaria": "BG", "Croatia": "HR",
+    "Cyprus": "CY", "Czech Republic": "CZ", "Denmark": "DK", "Estonia": "EE",
+    "Finland": "FI", "France": "FR", "Germany": "DE", "Greece": "GR",
+    "Hungary": "HU", "Iceland": "IS", "Ireland": "IE", "Italy": "IT",
+    "Latvia": "LV", "Lithuania": "LT", "Luxembourg": "LU", "Malta": "MT",
+    "Netherlands": "NL", "Norway": "NO", "Poland": "PL", "Portugal": "PT",
+    "Romania": "RO", "Slovakia": "SK", "Slovenia": "SI", "Spain": "ES",
+    "Sweden": "SE", "Switzerland": "CH", "United Kingdom": "GB",
+}
+
+
 @app.post("/admin/agency-registrations/{reg_id}/approve")
 async def admin_approve_agency(
     reg_id: str,
@@ -2782,7 +2794,7 @@ async def admin_approve_agency(
             "addressText": reg.street,
             "postalCode": reg.postal_code or "",
             "city": reg.city,
-            "country": reg.country,
+            "country": _COUNTRY_CODE.get(reg.country, reg.country),
             "documentNumber": reg.vat_id or reg.tax_number or "",
             "billingEmail": reg.billing_email or reg.email,
             "active": True,
