@@ -187,6 +187,15 @@ async def add_security_headers(request, call_next):
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
+@app.middleware("http")
+async def no_cache_html(request, call_next):
+    response = await call_next(request)
+    ct = response.headers.get("content-type", "")
+    if "text/html" in ct:
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
+
+
 # --------------------------------------------------------------------------
 # Health
 # --------------------------------------------------------------------------
