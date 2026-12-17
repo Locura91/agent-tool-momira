@@ -233,6 +233,10 @@
       <span id="logo-label" data-t="logo_placeholder">Click to upload or drag &amp; drop</span>
     </div>
 
+    <div class="section" data-t="section_captcha">Security Check</div>
+    <label id="captcha-label"></label>
+    <input type="text" id="captcha-input" required autocomplete="off" inputmode="numeric" style="max-width:160px">
+
     <button type="submit" class="btn" id="submit-btn" data-t="btn_submit">Let's go — Submit Registration</button>
   </form>
 
@@ -268,6 +272,9 @@ const T = {
     file_placeholder: 'Click to upload or drag &amp; drop',
     lbl_logo: 'Agency Logo — optional (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)',
     logo_placeholder: 'Click to upload or drag &amp; drop',
+    section_captcha: 'Security Check',
+    captcha_question: 'What is {a} + {b}?',
+    error_captcha: 'Wrong answer — please try again.',
     btn_submit: "Let's go — Submit Registration",
     btn_submitting: 'Submitting…',
     login_link: 'Already have an account? <a href="/">Log in here</a>',
@@ -299,11 +306,14 @@ const T = {
     file_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
     lbl_logo: 'Agentur-Logo — optional (JPG, PNG — max. 500 KB, empfohlen 200 &times; 200 px)',
     logo_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
-    btn_submit: 'Los geht’s — Anmeldung absenden',
-    btn_submitting: 'Wird gesendet…',
-    login_link: 'Schon registriert? <a href="/">Hier einloggen</a>',
-    error_required: 'Bitte fülle alle Pflichtfelder aus.',
-    error_salutation: 'Bitte wähle eine Anrede (Herr / Frau).',
+    section_captcha: ‘Sicherheitscheck’,
+    captcha_question: ‘Was ist {a} + {b}?’,
+    error_captcha: ‘Falsche Antwort — bitte versuche es nochmal.’,
+    btn_submit: ‘Los geht’s — Anmeldung absenden’,
+    btn_submitting: ‘Wird gesendet…’,
+    login_link: ‘Schon registriert? <a href="/">Hier einloggen</a>’,
+    error_required: ‘Bitte fülle alle Pflichtfelder aus.’,
+    error_salutation: ‘Bitte wähle eine Anrede (Herr / Frau).’,
   }
 };
 
@@ -329,6 +339,12 @@ function setLang(lang) {
     const key = el.getAttribute('data-t-opt');
     if (t[key]) el.textContent = t[key];
   });
+
+  // Update captcha label
+  if (typeof captchaA !== 'undefined') {
+    const q = t.captcha_question.replace('{a}', captchaA).replace('{b}', captchaB);
+    document.getElementById('captcha-label').innerHTML = q + ' <span class="req">*</span>';
+  }
 
   // Update file labels only if no file selected
   if (!document.getElementById('file-input').files.length) {
@@ -409,6 +425,17 @@ document.getElementById('reg-form').addEventListener('submit', function(e) {
     return;
   }
 
+  // Check captcha
+  const captchaVal = parseInt(document.getElementById('captcha-input').value, 10);
+  if (captchaVal !== captchaA + captchaB) {
+    e.preventDefault();
+    err.textContent = t.error_captcha;
+    err.style.display = 'block';
+    newCaptcha();
+    document.getElementById('captcha-input').focus();
+    return;
+  }
+
   // Check all required fields
   const required = this.querySelectorAll('[required]');
   for (const inp of required) {
@@ -433,6 +460,17 @@ document.getElementById('reg-form').addEventListener('submit', function(e) {
   btn.disabled = true;
   btn.textContent = t.btn_submitting;
 });
+
+// Math captcha
+let captchaA, captchaB;
+function newCaptcha() {
+  captchaA = Math.floor(Math.random() * 10) + 1;
+  captchaB = Math.floor(Math.random() * 10) + 1;
+  const q = T[currentLang].captcha_question.replace('{a}', captchaA).replace('{b}', captchaB);
+  document.getElementById('captcha-label').innerHTML = q + ' <span class="req">*</span>';
+  document.getElementById('captcha-input').value = '';
+}
+newCaptcha();
 
 // Auto-detect browser language
 if (navigator.language && navigator.language.startsWith('de')) {

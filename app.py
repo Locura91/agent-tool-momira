@@ -2864,6 +2864,21 @@ async def admin_reject_agency(
     return {"ok": True, "status": "REJECTED"}
 
 
+@app.delete("/admin/agency-registrations/{reg_id}")
+async def admin_delete_agency_registration(
+    reg_id: str,
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    result = await db.execute(select(AgencyRegistration).where(AgencyRegistration.id == reg_id))
+    reg = result.scalar_one_or_none()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registration not found.")
+    await db.delete(reg)
+    await db.commit()
+    return {"ok": True}
+
+
 @app.post("/admin/agency-registrations/{reg_id}/set-tc-id")
 async def admin_set_tc_agency_id(
     reg_id: str,

@@ -294,6 +294,7 @@
     } else {
       actions.innerHTML = '';
     }
+    actions.innerHTML += `<button class="action-btn" onclick="deleteReg('${r.id}')" style="color:var(--red);border-color:var(--red);flex:0 0 auto;margin-left:.5rem">Delete</button>`;
     const modal = document.getElementById('reg-modal');
     modal.style.display = 'flex';
   }
@@ -361,6 +362,22 @@
     } else {
       const data = await res.json();
       alert(data.detail || 'Failed to save TC ID.');
+    }
+  }
+
+  async function deleteReg(id) {
+    if (!confirm('Permanently delete this registration? This cannot be undone.')) return;
+    const res = await fetch(`/admin/agency-registrations/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token() },
+    });
+    if (res.ok) {
+      closeModal();
+      loadRegistrations();
+      loadPendingCount();
+    } else {
+      const data = await res.json();
+      alert(data.detail || 'Delete failed.');
     }
   }
 
