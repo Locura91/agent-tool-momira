@@ -16,6 +16,11 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           script: |
+            set -e
             cd /opt/momira-agent-tool
-            git pull
+            echo "=== Before: $(git rev-parse --short HEAD) ==="
+            git stash --include-untracked || true
+            git pull --ff-only origin main
+            echo "=== After: $(git rev-parse --short HEAD) ==="
             systemctl restart momira-agent
+            echo "=== Deploy complete ==="
