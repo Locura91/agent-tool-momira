@@ -158,6 +158,11 @@
     <p>Pick a tool below and paste a Holiday Package ID to get started.</p>
   </div>
 
+  <a href="/admin" id="pending-banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:.75rem 1.2rem;margin-bottom:1.5rem;cursor:pointer;text-decoration:none;color:var(--ink);align-items:center;gap:.6rem">
+    <span style="font-size:1.3rem">🔔</span>
+    <span id="pending-text" style="font-size:.92rem;font-weight:600"></span>
+  </a>
+
   <!-- Onboarding: shown only if logo is missing -->
   <div class="onboarding" id="onboarding-strip">
     <span class="onboarding-icon">🎨</span>
@@ -248,6 +253,16 @@
       document.getElementById('nav-agency').textContent = agent.agency_name || agent.email;
       if (agent.role === 'admin') {
         document.getElementById('admin-btn').style.display = 'inline-flex';
+        fetch('/admin/agency-registrations/pending-count', { headers })
+          .then(r => r.json())
+          .then(d => {
+            if (d.count > 0) {
+              document.getElementById('pending-text').textContent =
+                d.count === 1 ? '1 new agency registration waiting for review'
+                               : d.count + ' new agency registrations waiting for review';
+              document.getElementById('pending-banner').style.display = 'flex';
+            }
+          }).catch(() => {});
       }
       if (!agent.logo_url) {
         document.getElementById('onboarding-strip').style.display = 'flex';
