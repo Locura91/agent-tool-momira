@@ -234,8 +234,10 @@
     </div>
 
     <div class="section" data-t="section_captcha">Security Check</div>
-    <label id="captcha-label"></label>
-    <input type="text" id="captcha-input" required autocomplete="off" inputmode="numeric" style="max-width:160px">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.9rem">
+      <span id="captcha-label" style="font-size:.95rem;font-weight:600;"></span>
+      <input type="text" id="captcha-input" required autocomplete="off" inputmode="numeric" style="width:80px;padding:.6rem .85rem;border:1px solid var(--border);border-radius:8px;font-size:1rem;text-align:center;outline:none;">
+    </div>
 
     <button type="submit" class="btn" id="submit-btn" data-t="btn_submit">Let's go — Submit Registration</button>
   </form>
@@ -341,10 +343,7 @@ function setLang(lang) {
   });
 
   // Update captcha label
-  if (typeof captchaA !== 'undefined') {
-    const q = t.captcha_question.replace('{a}', captchaA).replace('{b}', captchaB);
-    document.getElementById('captcha-label').innerHTML = q + ' <span class="req">*</span>';
-  }
+  if (typeof captchaA !== 'undefined') updateCaptchaLabel();
 
   // Update file labels only if no file selected
   if (!document.getElementById('file-input').files.length) {
@@ -466,9 +465,12 @@ let captchaA, captchaB;
 function newCaptcha() {
   captchaA = Math.floor(Math.random() * 10) + 1;
   captchaB = Math.floor(Math.random() * 10) + 1;
-  const q = T[currentLang].captcha_question.replace('{a}', captchaA).replace('{b}', captchaB);
-  document.getElementById('captcha-label').innerHTML = q + ' <span class="req">*</span>';
+  updateCaptchaLabel();
   document.getElementById('captcha-input').value = '';
+}
+function updateCaptchaLabel() {
+  const q = T[currentLang].captcha_question.replace('{a}', captchaA).replace('{b}', captchaB);
+  document.getElementById('captcha-label').textContent = q;
 }
 newCaptcha();
 
