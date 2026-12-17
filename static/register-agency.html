@@ -53,6 +53,9 @@
     .row-salutation { display: flex; gap: .75rem; }
     .row-salutation select { flex: 0 0 110px; }
     .row-salutation input { flex: 1; }
+    .row-phone { display: flex; gap: .5rem; }
+    .row-phone select { flex: 0 0 130px; }
+    .row-phone input { flex: 1; }
     .file-area {
       border: 2px dashed var(--border); border-radius: 10px; padding: 1.2rem;
       text-align: center; color: var(--muted); font-size: .85rem; cursor: pointer;
@@ -115,7 +118,40 @@
     </div>
 
     <label data-t="lbl_country">Country <span class="req">*</span></label>
-    <input type="text" name="country" required>
+    <select name="country" required id="country-select">
+      <option value="" disabled selected data-t-opt="country_placeholder">Select country…</option>
+      <option value="Austria">Austria</option>
+      <option value="Belgium">Belgium</option>
+      <option value="Bulgaria">Bulgaria</option>
+      <option value="Croatia">Croatia</option>
+      <option value="Cyprus">Cyprus</option>
+      <option value="Czech Republic">Czech Republic</option>
+      <option value="Denmark">Denmark</option>
+      <option value="Estonia">Estonia</option>
+      <option value="Finland">Finland</option>
+      <option value="France">France</option>
+      <option value="Germany">Germany</option>
+      <option value="Greece">Greece</option>
+      <option value="Hungary">Hungary</option>
+      <option value="Iceland">Iceland</option>
+      <option value="Ireland">Ireland</option>
+      <option value="Italy">Italy</option>
+      <option value="Latvia">Latvia</option>
+      <option value="Lithuania">Lithuania</option>
+      <option value="Luxembourg">Luxembourg</option>
+      <option value="Malta">Malta</option>
+      <option value="Netherlands">Netherlands</option>
+      <option value="Norway">Norway</option>
+      <option value="Poland">Poland</option>
+      <option value="Portugal">Portugal</option>
+      <option value="Romania">Romania</option>
+      <option value="Slovakia">Slovakia</option>
+      <option value="Slovenia">Slovenia</option>
+      <option value="Spain">Spain</option>
+      <option value="Sweden">Sweden</option>
+      <option value="Switzerland">Switzerland</option>
+      <option value="United Kingdom">United Kingdom</option>
+    </select>
 
     <div class="section" data-t="section_contact">Contact Person</div>
 
@@ -133,7 +169,43 @@
     <input type="email" name="email" required>
 
     <label data-t="lbl_whatsapp">WhatsApp Number <span class="req">*</span></label>
-    <input type="tel" name="whatsapp_number" required>
+    <div class="row-phone">
+      <select id="phone-code" required>
+        <option value="+43">AT +43</option>
+        <option value="+32">BE +32</option>
+        <option value="+359">BG +359</option>
+        <option value="+385">HR +385</option>
+        <option value="+357">CY +357</option>
+        <option value="+420">CZ +420</option>
+        <option value="+45">DK +45</option>
+        <option value="+372">EE +372</option>
+        <option value="+358">FI +358</option>
+        <option value="+33">FR +33</option>
+        <option value="+49" selected>DE +49</option>
+        <option value="+30">GR +30</option>
+        <option value="+36">HU +36</option>
+        <option value="+354">IS +354</option>
+        <option value="+353">IE +353</option>
+        <option value="+39">IT +39</option>
+        <option value="+371">LV +371</option>
+        <option value="+370">LT +370</option>
+        <option value="+352">LU +352</option>
+        <option value="+356">MT +356</option>
+        <option value="+31">NL +31</option>
+        <option value="+47">NO +47</option>
+        <option value="+48">PL +48</option>
+        <option value="+351">PT +351</option>
+        <option value="+40">RO +40</option>
+        <option value="+421">SK +421</option>
+        <option value="+386">SI +386</option>
+        <option value="+34">ES +34</option>
+        <option value="+46">SE +46</option>
+        <option value="+41">CH +41</option>
+        <option value="+44">UK +44</option>
+      </select>
+      <input type="tel" id="whatsapp-num" required>
+    </div>
+    <input type="hidden" name="whatsapp_number" id="whatsapp-combined">
 
     <div class="section" data-t="section_tax">Tax &amp; Legal</div>
     <div class="row">
@@ -149,13 +221,13 @@
 
     <div class="section" data-t="section_uploads">Documents &amp; Logo</div>
 
-    <label data-t="lbl_commercial_register">Commercial Register (PDF, JPG, PNG — max 5 MB)</label>
+    <label data-t="lbl_commercial_register">Official Document (Commercial Register, Business License, etc. — PDF, JPG, PNG — max 5 MB)</label>
     <div class="file-area" id="file-area" onclick="document.getElementById('file-input').click()">
       <input type="file" name="commercial_register" id="file-input" accept=".pdf,.jpg,.jpeg,.png">
       <span id="file-label" data-t="file_placeholder">Click to upload or drag &amp; drop</span>
     </div>
 
-    <label data-t="lbl_logo">Agency Logo (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)</label>
+    <label data-t="lbl_logo">Agency Logo — optional (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)</label>
     <div class="file-area" id="logo-area" onclick="document.getElementById('logo-input').click()">
       <input type="file" name="agency_logo" id="logo-input" accept=".jpg,.jpeg,.png">
       <span id="logo-label" data-t="logo_placeholder">Click to upload or drag &amp; drop</span>
@@ -180,6 +252,7 @@ const T = {
     lbl_postal_code: 'Postal Code <span class="req">*</span>',
     lbl_city: 'City <span class="req">*</span>',
     lbl_country: 'Country <span class="req">*</span>',
+    country_placeholder: 'Select country…',
     section_contact: 'Contact Person',
     lbl_contact_person: 'Full Name <span class="req">*</span>',
     sal_placeholder: 'Salutation *',
@@ -191,9 +264,9 @@ const T = {
     lbl_tax_number: 'Tax Number <span class="req">*</span>',
     lbl_vat_id: 'VAT ID <span class="req">*</span>',
     section_uploads: 'Documents &amp; Logo',
-    lbl_commercial_register: 'Commercial Register (PDF, JPG, PNG — max 5 MB)',
+    lbl_commercial_register: 'Official Document (Commercial Register, Business License, etc. — PDF, JPG, PNG — max 5 MB)',
     file_placeholder: 'Click to upload or drag &amp; drop',
-    lbl_logo: 'Agency Logo (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)',
+    lbl_logo: 'Agency Logo — optional (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)',
     logo_placeholder: 'Click to upload or drag &amp; drop',
     btn_submit: "Let's go — Submit Registration",
     btn_submitting: 'Submitting…',
@@ -210,6 +283,7 @@ const T = {
     lbl_postal_code: 'Postleitzahl <span class="req">*</span>',
     lbl_city: 'Stadt <span class="req">*</span>',
     lbl_country: 'Land <span class="req">*</span>',
+    country_placeholder: 'Land auswählen…',
     section_contact: 'Kontaktperson',
     lbl_contact_person: 'Dein vollständiger Name <span class="req">*</span>',
     sal_placeholder: 'Anrede *',
@@ -221,9 +295,9 @@ const T = {
     lbl_tax_number: 'Steuernummer <span class="req">*</span>',
     lbl_vat_id: 'USt-IdNr. <span class="req">*</span>',
     section_uploads: 'Dokumente &amp; Logo',
-    lbl_commercial_register: 'Handelsregisterauszug (PDF, JPG, PNG — max. 5 MB)',
+    lbl_commercial_register: 'Offizielles Dokument (Handelsregister, Gewerbeschein o.Ä. — PDF, JPG, PNG — max. 5 MB)',
     file_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
-    lbl_logo: 'Agentur-Logo (JPG, PNG — max. 500 KB, empfohlen 200 &times; 200 px)',
+    lbl_logo: 'Agentur-Logo — optional (JPG, PNG — max. 500 KB, empfohlen 200 &times; 200 px)',
     logo_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
     btn_submit: 'Los geht’s — Anmeldung absenden',
     btn_submitting: 'Wird gesendet…',
@@ -350,6 +424,11 @@ document.getElementById('reg-form').addEventListener('submit', function(e) {
   // Prepend salutation to contact_person value before submission
   const nameInput = this.querySelector('[name="contact_person"]');
   nameInput.value = sal.value + ' ' + nameInput.value.trim();
+
+  // Combine country code + WhatsApp number
+  const phoneCode = document.getElementById('phone-code').value;
+  const phoneNum = document.getElementById('whatsapp-num').value.replace(/^0+/, '').trim();
+  document.getElementById('whatsapp-combined').value = phoneCode + phoneNum;
 
   btn.disabled = true;
   btn.textContent = t.btn_submitting;
