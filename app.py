@@ -2778,8 +2778,14 @@ async def admin_approve_agency(
     try:
         client = sk.shared_client()
         # Build AgencyVO payload from registration data
-        name_parts = reg.contact_person.strip().split(None, 1)
-        first_name = name_parts[0] if name_parts else reg.contact_person
+        # Strip salutation prefix (Mr./Mrs./Herr/Frau) from contact_person
+        contact = reg.contact_person.strip()
+        for prefix in ("Mr. ", "Mrs. ", "Herr ", "Frau "):
+            if contact.startswith(prefix):
+                contact = contact[len(prefix):]
+                break
+        name_parts = contact.strip().split(None, 1)
+        first_name = name_parts[0] if name_parts else contact
         last_name = name_parts[1] if len(name_parts) > 1 else ""
 
         agency_payload = {
@@ -2795,8 +2801,11 @@ async def admin_approve_agency(
             "postalCode": reg.postal_code or "",
             "city": reg.city,
             "country": _COUNTRY_CODE.get(reg.country, reg.country),
-            "documentNumber": reg.vat_id or reg.tax_number or "",
+            "documentNumber": reg.tax_number or reg.vat_id or "",
             "billingEmail": reg.billing_email or reg.email,
+            "invoiceType": "NET",
+            "deferredPaymentAllowed": True,
+            "agencyManagementFeeAllowed": True,
             "active": True,
         }
         tc_result = await _tc_call(client.create_agency, agency_payload)
