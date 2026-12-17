@@ -228,9 +228,9 @@
       <span id="file-label" data-t="file_placeholder">Click to upload or drag &amp; drop</span>
     </div>
 
-    <label data-t="lbl_logo">Agency Logo — optional (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)</label>
+    <label data-t="lbl_logo">Agency Logo <span class="req">*</span> (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)</label>
     <div class="file-area" id="logo-area" onclick="document.getElementById('logo-input').click()">
-      <input type="file" name="agency_logo" id="logo-input" accept=".jpg,.jpeg,.png">
+      <input type="file" name="agency_logo" id="logo-input" accept=".jpg,.jpeg,.png" required>
       <span id="logo-label" data-t="logo_placeholder">Click to upload or drag &amp; drop</span>
     </div>
 
@@ -273,7 +273,7 @@ const T = {
     section_uploads: 'Documents &amp; Logo',
     lbl_commercial_register: 'Official Document <span class="req">*</span> (Commercial Register, Business License, etc. — PDF, JPG, PNG — max 5 MB)',
     file_placeholder: 'Click to upload or drag &amp; drop',
-    lbl_logo: 'Agency Logo — optional (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)',
+    lbl_logo: 'Agency Logo <span class="req">*</span> (JPG, PNG — max 500 KB, recommended 200 &times; 200 px)',
     logo_placeholder: 'Click to upload or drag &amp; drop',
     section_captcha: 'Security Check',
     captcha_question: 'What is {a} + {b}?',
@@ -307,7 +307,7 @@ const T = {
     section_uploads: 'Dokumente &amp; Logo',
     lbl_commercial_register: 'Offizielles Dokument <span class="req">*</span> (Handelsregister, Gewerbeschein o.Ä. — PDF, JPG, PNG — max. 5 MB)',
     file_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
-    lbl_logo: 'Agentur-Logo — optional (JPG, PNG — max. 500 KB, empfohlen 200 &times; 200 px)',
+    lbl_logo: 'Agentur-Logo <span class="req">*</span> (JPG, PNG — max. 500 KB, empfohlen 200 &times; 200 px)',
     logo_placeholder: 'Klicken zum Hochladen oder per Drag &amp; Drop',
     section_captcha: 'Sicherheitscheck',
     captcha_question: 'Was ist {a} + {b}?',
@@ -442,6 +442,15 @@ document.getElementById('reg-form').addEventListener('submit', function(e) {
     err.textContent = currentLang === 'de' ? 'Bitte lade ein offizielles Dokument hoch.' : 'Please upload an official document.';
     err.style.display = 'block';
     document.getElementById('file-area').scrollIntoView({behavior:'smooth'});
+    return;
+  }
+
+  // Check logo
+  if (!document.getElementById('logo-input').files.length) {
+    e.preventDefault();
+    err.textContent = currentLang === 'de' ? 'Bitte lade ein Agentur-Logo hoch.' : 'Please upload an agency logo.';
+    err.style.display = 'block';
+    document.getElementById('logo-area').scrollIntoView({behavior:'smooth'});
     return;
   }
 
