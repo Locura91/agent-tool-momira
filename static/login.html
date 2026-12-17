@@ -35,14 +35,13 @@
       max-width: 400px;
       box-shadow: 0 4px 24px rgba(0,0,0,.06);
     }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: .6rem;
-      margin-bottom: 2rem;
-    }
+    .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+    .logo { display: flex; align-items: center; gap: .6rem; }
     .logo img { height: 44px; width: 44px; border-radius: 50%; object-fit: contain; display: block; }
     .logo-text { font-weight: 700; font-size: 1.1rem; color: var(--ink); }
+    .lang-switcher { display: flex; gap: .3rem; }
+    .lang-btn { padding:.25rem .6rem; border:1px solid var(--border); border-radius:6px; background:var(--white); font-size:.75rem; font-weight:700; cursor:pointer; color:var(--muted); }
+    .lang-btn.active { background:var(--brand); color:#fff; border-color:var(--brand); }
     h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: .35rem; }
     .subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 1.8rem; }
     label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .35rem; }
@@ -86,28 +85,85 @@
 </head>
 <body>
 <div class="card">
-  <div class="logo">
-    <img src="/static/momira-logo.png" alt="Momira Travel">
-    <span class="logo-text">Travel Agent Kit</span>
+  <div class="card-top">
+    <div class="logo">
+      <img src="/static/momira-logo.png" alt="Momira Travel">
+      <span class="logo-text">Travel Agent Kit</span>
+    </div>
+    <div class="lang-switcher">
+      <button type="button" class="lang-btn active" id="lang-en" onclick="setLang('en')">EN</button>
+      <button type="button" class="lang-btn" id="lang-de" onclick="setLang('de')">DE</button>
+    </div>
   </div>
-  <h1>Welcome back</h1>
-  <p class="subtitle">Log in to your travel agency account.</p>
+
+  <h1 id="t-title">Welcome back</h1>
+  <p class="subtitle" id="t-subtitle">Log in to your travel agency account.</p>
 
   <div class="error" id="login-error"></div>
-  <label for="login-email">Email</label>
+  <label for="login-email" id="t-label-email">Email</label>
   <input type="email" id="login-email" placeholder="you@youragency.com" autocomplete="email">
-  <label for="login-password">Password</label>
+  <label for="login-password" id="t-label-password">Password</label>
   <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
   <button class="btn" id="login-btn">Log in</button>
   <div style="text-align:center;margin-top:1.2rem;font-size:.85rem;color:var(--muted);">
-    New agency? <a href="/agency/register" style="color:var(--brand);font-weight:600;text-decoration:none;">Register here</a>
+    <span id="t-register-pre">New agency?</span> <a href="/agency/register" style="color:var(--brand);font-weight:600;text-decoration:none;" id="t-register-link">Register here</a>
   </div>
 </div>
 
 <script>
+  const T = {
+    en: {
+      title: 'Welcome back',
+      subtitle: 'Log in to your travel agency account.',
+      label_email: 'Email',
+      label_password: 'Password',
+      btn_login: 'Log in',
+      btn_logging_in: 'Logging in\u2026',
+      register_pre: 'New agency?',
+      register_link: 'Register here',
+      error_fields: 'Please fill in both fields.',
+      error_login: 'Login failed. Check your email and password.',
+      error_server: 'Could not reach the server. Please try again.',
+    },
+    de: {
+      title: 'Willkommen',
+      subtitle: 'Melde dich in deinem Reisebüro-Konto an.',
+      label_email: 'E-Mail',
+      label_password: 'Passwort',
+      btn_login: 'Anmelden',
+      btn_logging_in: 'Wird angemeldet\u2026',
+      register_pre: 'Neues Reisebüro?',
+      register_link: 'Hier registrieren',
+      error_fields: 'Bitte beide Felder ausfüllen.',
+      error_login: 'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.',
+      error_server: 'Server nicht erreichbar. Bitte erneut versuchen.',
+    }
+  };
+
+  let currentLang = 'en';
+
+  function setLang(lang) {
+    currentLang = lang;
+    document.documentElement.lang = lang;
+    document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+    document.getElementById('lang-de').classList.toggle('active', lang === 'de');
+    const t = T[lang];
+    document.getElementById('t-title').textContent = t.title;
+    document.getElementById('t-subtitle').textContent = t.subtitle;
+    document.getElementById('t-label-email').textContent = t.label_email;
+    document.getElementById('t-label-password').textContent = t.label_password;
+    document.getElementById('login-btn').textContent = t.btn_login;
+    document.getElementById('t-register-pre').textContent = t.register_pre;
+    document.getElementById('t-register-link').textContent = t.register_link;
+  }
+
+  // Auto-detect browser language
+  if (navigator.language && navigator.language.startsWith('de')) {
+    setLang('de');
+  }
+
   // If already logged in, send to the right page right away
   const token = localStorage.getItem('sk_token');
-  const savedRole = localStorage.getItem('sk_role');
   if (token) {
     window.location.href = '/dashboard';
   }
@@ -118,19 +174,19 @@
     el.style.display = 'block';
   }
 
-  // Allow submitting with Enter
   document.getElementById('login-password').addEventListener('keydown', e => {
     if (e.key === 'Enter') document.getElementById('login-btn').click();
   });
 
   document.getElementById('login-btn').addEventListener('click', async () => {
     document.getElementById('login-error').style.display = 'none';
+    const t = T[currentLang];
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
-    if (!email || !password) { showError('Please fill in both fields.'); return; }
+    if (!email || !password) { showError(t.error_fields); return; }
 
     const btn = document.getElementById('login-btn');
-    btn.disabled = true; btn.textContent = 'Logging in…';
+    btn.disabled = true; btn.textContent = t.btn_logging_in;
 
     try {
       const res = await fetch('/auth/login', {
@@ -139,16 +195,15 @@
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
-      if (!res.ok) { showError(data.detail || 'Login failed. Check your email and password.'); return; }
+      if (!res.ok) { showError(data.detail || t.error_login); return; }
 
       localStorage.setItem('sk_token', data.access_token);
       localStorage.setItem('sk_role', data.role || 'agent');
-
       window.location.href = '/dashboard';
     } catch (e) {
-      showError('Could not reach the server. Please try again.');
+      showError(t.error_server);
     } finally {
-      btn.disabled = false; btn.textContent = 'Log in';
+      btn.disabled = false; btn.textContent = t.btn_login;
     }
   });
 </script>
