@@ -2674,7 +2674,9 @@ async def admin_list_agency_registrations(
     _admin: Agent = Depends(current_admin),
 ):
     result = await db.execute(
-        select(AgencyRegistration).order_by(AgencyRegistration.created_at.desc())
+        select(AgencyRegistration)
+        .where(AgencyRegistration.status.notin_(["ACTIVE"]))
+        .order_by(AgencyRegistration.created_at.desc())
     )
     rows = result.scalars().all()
     return [
