@@ -179,7 +179,9 @@
           ${a.role === 'admin' ? '<span style="color:var(--muted);font-size:.8rem">—</span>' :
             `<button class="action-btn" onclick="toggleActive('${a.id}', ${a.is_active})">
               ${a.is_active ? 'Deactivate' : 'Activate'}
-            </button>`}
+            </button>
+            <button class="action-btn" onclick="changePassword('${a.id}', '${esc(a.email)}')" style="margin-left:.3rem">Password</button>
+            <button class="action-btn" onclick="deleteAgent('${a.id}', '${esc(a.email)}')" style="margin-left:.3rem;color:var(--red);border-color:var(--red)">Delete</button>`}
         </td>
       </tr>
     `).join('');
@@ -224,6 +226,20 @@
 
   async function toggleActive(id, currentlyActive) {
     const res = await api('PATCH', `/admin/agents/${id}`, { is_active: !currentlyActive });
+    if (res && res.ok) loadAgents();
+  }
+
+  async function changePassword(id, email) {
+    const pw = prompt(`New password for ${email}:`);
+    if (!pw) return;
+    if (pw.length < 4) { alert('Password too short.'); return; }
+    const res = await api('PATCH', `/admin/agents/${id}`, { password: pw });
+    if (res && res.ok) alert('Password updated.');
+  }
+
+  async function deleteAgent(id, email) {
+    if (!confirm(`Delete agent account "${email}"? This cannot be undone.`)) return;
+    const res = await api('DELETE', `/admin/agents/${id}`);
     if (res && res.ok) loadAgents();
   }
 

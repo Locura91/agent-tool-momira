@@ -1045,11 +1045,30 @@ async def admin_update_agent(
     # Protect admin accounts from being deactivated or having their role changed.
     if agent.role == "admin" and ("is_active" in body or "role" in body):
         raise HTTPException(status_code=403, detail="Admin accounts cannot be deactivated or demoted.")
+    if "password" in body and body["password"]:
+        agent.password_hash = hash_password(body["password"])
     allowed = {"is_active", "agency_name", "role"}
     for key, value in body.items():
         if key in allowed:
             setattr(agent, key, value)
     db.add(agent)
+    await db.commit()
+    return {"ok": True}
+
+
+@app.delete("/admin/agents/{agent_id}")
+async def admin_delete_agent(
+    agent_id: str,
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(current_admin),
+):
+    result = await db.execute(select(Agent).where(Agent.id == agent_id))
+    agent = result.scalar_one_or_none()
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found.")
+    if agent.role == "admin":
+        raise HTTPException(status_code=403, detail="Cannot delete admin accounts.")
+    await db.delete(agent)
     await db.commit()
     return {"ok": True}
 
