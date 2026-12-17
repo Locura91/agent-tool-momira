@@ -2765,7 +2765,7 @@ async def admin_approve_agency(
     reg = result.scalar_one_or_none()
     if not reg:
         raise HTTPException(status_code=404, detail="Registration not found.")
-    if reg.status not in ("PENDING_REVIEW",):
+    if reg.status not in ("PENDING_REVIEW", "PROVISIONING_FAILED"):
         raise HTTPException(status_code=400, detail=f"Cannot approve a registration with status '{reg.status}'.")
 
     reg.status = "APPROVED_PROVISIONING"

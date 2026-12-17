@@ -281,7 +281,7 @@
       </table>
     `;
     const actions = document.getElementById('modal-actions');
-    if (r.status === 'PENDING_REVIEW') {
+    if (r.status === 'PENDING_REVIEW' || r.status === 'PROVISIONING_FAILED') {
       actions.innerHTML = `
         <button class="btn" onclick="approveReg('${r.id}')" style="flex:1">Approve &amp; Create Account</button>
         <button class="action-btn" onclick="rejectReg('${r.id}')" style="color:var(--red);border-color:var(--red);flex:1">Reject</button>
