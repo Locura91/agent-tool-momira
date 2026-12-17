@@ -2825,21 +2825,26 @@ async def admin_approve_agency(
     reg.status = "ACTIVE"
     await db.commit()
 
-    # Step 3: Email credentials (TC Agency ID is the password)
+    # Notify Momira team (no credentials sent to agency yet)
     _loop = asyncio.get_running_loop()
     try:
-        await _loop.run_in_executor(None, lambda: mailer.send_agency_credentials_email(
-            to_email=reg.email,
-            agency_name=reg.agency_name,
-            contact_person=reg.contact_person,
-            login_email=reg.email,
-            password=password,
+        await _loop.run_in_executor(None, lambda: mailer.send_plain_email(
+            to_email="info@momira.de",
+            subject=f"Agency approved: {reg.agency_name}",
+            body=(
+                f"Agency '{reg.agency_name}' has been approved and created.\n\n"
+                f"Contact: {reg.contact_person} ({reg.email})\n"
+                f"TC Agency ID: {tc_agency_id}\n"
+                f"Agent login: {reg.email}\n"
+                f"Password: {password}\n\n"
+                "Credentials have NOT been sent to the agency yet."
+            ),
         ))
     except Exception as exc:
-        print(f"[mailer] credentials email failed: {exc}")
+        print(f"[mailer] admin notification email failed: {exc}")
 
     return {"ok": True, "agent_id": agent.id, "status": "ACTIVE",
-            "tc_agency_id": tc_agency_id, "password_sent": True}
+            "tc_agency_id": tc_agency_id, "password_sent": False}
 
 
 @app.post("/admin/agency-registrations/{reg_id}/reject")

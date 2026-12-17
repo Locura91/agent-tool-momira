@@ -57,6 +57,23 @@ def _resend_send(subject: str, from_addr: str, to_email: str, html_body: str,
             raise RuntimeError(f"Resend HTTP {res.status_code}: {res.text[:200]}")
 
 
+def send_plain_email(*, to_email: str, subject: str, body: str) -> None:
+    host = _cfg("SMTP_HOST")
+    port = int(_cfg("SMTP_PORT", "587"))
+    user = _cfg("SMTP_USER")
+    password = _cfg("SMTP_PASS")
+    from_addr = _cfg("SMTP_FROM") or user
+    if not host or not user or not password:
+        print("[mailer] SMTP not configured — email skipped")
+        return
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = from_addr
+    msg["To"] = to_email
+    msg.set_content(body)
+    _smtp_send(msg)
+
+
 def send_registration_email(
     *,
     to_email: str,

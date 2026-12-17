@@ -304,7 +304,7 @@
   }
 
   async function approveReg(id) {
-    if (!confirm('Approve this agency?\n\n1. Agency will be created in Travel Compositor\n2. Agent account will be created on agent.momira.travel\n3. TC Agency ID becomes the login password\n4. Credentials emailed to the agency')) return;
+    if (!confirm('Approve this agency?\n\n1. Agency will be created in Travel Compositor\n2. Agent account will be created on agent.momira.travel\n3. TC Agency ID becomes the login password\n\nCredentials will be sent to info@momira.de for review (NOT to the agency).')) return;
     const btn = event.target;
     btn.disabled = true; btn.textContent = 'Creating…';
     const res = await api('POST', `/admin/agency-registrations/${id}/approve`);
@@ -314,7 +314,7 @@
     if (data.ok) {
       let msg = 'Agency approved!\n';
       if (data.tc_agency_id) msg += `\nTC Agency ID: ${data.tc_agency_id}`;
-      if (data.password_sent) msg += '\nLogin credentials sent via email.';
+      msg += '\nCredentials sent to info@momira.de (not to the agency).';
       msg += `\n\nThe agent logs in with:\n  Email: (their registered email)\n  Password: ${data.tc_agency_id || '(generated)'}`;
       alert(msg);
       closeModal();
