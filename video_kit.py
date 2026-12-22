@@ -376,10 +376,14 @@ def render_video(clip: Clip, overlay_png: bytes, fmt: str,
             fh.write(overlay_png)
 
         # Scale to cover the frame, centre-crop, drop SAR quirks, then overlay.
+        # format=yuv420p on scale forces H.265/HEVC and other exotic codecs to a
+        # common pixel format before compositing; the overlay PNG is RGBA so we
+        # explicitly convert it to rgba to guarantee alpha blending is applied.
         vf = (
             f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-            f"crop={width}:{height},setsar=1[bg];"
-            f"[bg][1:v]overlay=0:0:format=auto[v]"
+            f"crop={width}:{height},setsar=1,format=yuv420p[bg];"
+            f"[1:v]format=rgba[ovr];"
+            f"[bg][ovr]overlay=0:0:format=yuv420[v]"
         )
         cmd = [
             ffmpeg, "-y",
@@ -458,8 +462,9 @@ def render_video_multi(
 
             vf = (
                 f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                f"crop={width}:{height},setsar=1[bg];"
-                f"[bg][1:v]overlay=0:0:format=auto[v]"
+                f"crop={width}:{height},setsar=1,format=yuv420p[bg];"
+                f"[1:v]format=rgba[ovr];"
+                f"[bg][ovr]overlay=0:0:format=yuv420[v]"
             )
             r = subprocess.run(
                 [ffmpeg, "-y",
