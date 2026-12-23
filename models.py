@@ -142,6 +142,41 @@ class Registration(Base):
     )
 
 
+class TravelDocument(Base):
+    """A travel document (voucher, itinerary, confirmation) linked to a booking."""
+
+    __tablename__ = "travel_documents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    agent_id: Mapped[str] = mapped_column(String(36), ForeignKey("agents.id"), nullable=False, index=True)
+
+    # Link to booking — tc_booking_ref is the TC booking reference (e.g. "BNR-1021")
+    tc_booking_ref: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    package_title: Mapped[str | None] = mapped_column(String(500))
+
+    # Document metadata
+    doc_type: Mapped[str] = mapped_column(String(40), nullable=False, default="voucher")  # voucher | itinerary | confirmation | other
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_size: Mapped[int | None] = mapped_column(nullable=True)  # bytes
+
+    # Storage: R2 URL (preferred) or base64 data URI fallback
+    r2_url: Mapped[str | None] = mapped_column(Text)
+    file_data: Mapped[str | None] = mapped_column(Text)  # base64 data URI fallback
+
+    # Customer name (for display)
+    customer_name: Mapped[str | None] = mapped_column(String(200))
+
+    # Travel dates (for sorting/display)
+    departure_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    return_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
 class AgencyRegistration(Base):
     """Agency registration request submitted via the public form on agentur.momira.travel."""
 

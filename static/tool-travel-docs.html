@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Travel Documents — Travel Agent Kit</title>
+  <style>
+    :root {
+      --brand: #17a39b;
+      --brand-dark: #128a81;
+      --brand-light: #e6f7f6;
+      --ink: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f9fafb;
+      --white: #ffffff;
+      --red: #dc2626;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    nav {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { display: flex; align-items: center; gap: .5rem; text-decoration: none; color: var(--ink); }
+    .logo-text { font-weight: 700; font-size: 1rem; }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .nav-right a { font-size: .85rem; color: var(--brand); text-decoration: none; font-weight: 600; }
+    .container { max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; }
+    h1 { font-size: 1.5rem; margin-bottom: .5rem; }
+    .subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 1.5rem; }
+
+    .search-bar {
+      display: flex; gap: .5rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+    }
+    .search-bar input {
+      flex: 1; min-width: 200px; padding: .6rem .8rem;
+      border: 1px solid var(--border); border-radius: 8px; font-size: .9rem;
+    }
+    .search-bar select {
+      padding: .6rem .8rem; border: 1px solid var(--border); border-radius: 8px; font-size: .9rem;
+      background: var(--white);
+    }
+
+    .doc-list { display: flex; flex-direction: column; gap: .75rem; }
+
+    .doc-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: box-shadow .15s;
+    }
+    .doc-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+
+    .doc-icon {
+      width: 48px; height: 48px;
+      background: var(--brand-light);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+    .doc-info { flex: 1; min-width: 0; }
+    .doc-title { font-weight: 600; font-size: .95rem; margin-bottom: .2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .doc-meta { font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .3rem .8rem; }
+    .doc-badge {
+      display: inline-block; padding: .15rem .5rem; border-radius: 6px;
+      font-size: .7rem; font-weight: 600; text-transform: uppercase;
+    }
+    .badge-voucher { background: #dbeafe; color: #1d4ed8; }
+    .badge-itinerary { background: #fef3c7; color: #92400e; }
+    .badge-confirmation { background: #d1fae5; color: #065f46; }
+    .badge-other { background: #f3f4f6; color: #374151; }
+
+    .doc-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+    .btn-dl {
+      padding: .5rem .9rem; border: none; border-radius: 8px;
+      background: var(--brand); color: #fff; font-size: .82rem;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .btn-dl:hover { background: var(--brand-dark); }
+
+    .empty-state {
+      text-align: center; padding: 3rem 1rem; color: var(--muted);
+      font-size: .95rem;
+    }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: .75rem; }
+
+    .upcoming-banner {
+      background: var(--brand-light); border: 1px solid var(--brand);
+      border-radius: 10px; padding: .75rem 1rem; margin-bottom: 1.5rem;
+      font-size: .88rem; display: none;
+    }
+    .upcoming-banner strong { color: var(--brand-dark); }
+
+    @media (max-width: 600px) {
+      .doc-card { flex-direction: column; align-items: flex-start; }
+      .doc-actions { width: 100%; }
+      .btn-dl { flex: 1; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="/dashboard">
+    <img src="/static/momira-logo.png" alt="Momira Travel" style="height:36px;width:36px;border-radius:50%;display:block;object-fit:contain">
+    <span class="logo-text">Travel Agent Kit</span>
+  </a>
+  <div class="nav-right">
+    <a href="/dashboard">← Dashboard</a>
+    <span id="nav-agency" style="font-size:.85rem;color:var(--muted)"></span>
+  </div>
+</nav>
+
+<div class="container">
+  <h1>📋 Travel Documents</h1>
+  <p class="subtitle">Vouchers, itineraries and confirmations for your bookings — ready to download and share with your clients.</p>
+
+  <div class="upcoming-banner" id="upcoming-banner">
+    <strong>🗓 Upcoming trip:</strong> <span id="upcoming-text"></span>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="search" placeholder="Search by booking ref, customer, or package...">
+    <select id="filter-type">
+      <option value="">All types</option>
+      <option value="voucher">Vouchers</option>
+      <option value="itinerary">Itineraries</option>
+      <option value="confirmation">Confirmations</option>
+      <option value="other">Other</option>
+    </select>
+  </div>
+
+  <div class="doc-list" id="doc-list"></div>
+
+  <div class="empty-state" id="empty-state" style="display:none">
+    <div class="icon">📄</div>
+    <div>No travel documents yet.</div>
+    <div style="margin-top:.5rem;font-size:.85rem">Documents will appear here once they are created for your bookings.</div>
+  </div>
+</div>
+
+<script>
+  const token = localStorage.getItem('sk_token');
+  if (!token) { window.location.href = '/'; }
+  const H = { 'Authorization': 'Bearer ' + token };
+
+  let allDocs = [];
+
+  fetch('/me', { headers: H })
+    .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+    .then(agent => {
+      document.getElementById('nav-agency').textContent = agent.agency_name || agent.email;
+    })
+    .catch(() => {});
+
+  async function loadDocs() {
+    try {
+      const res = await fetch('/api/travel-documents', { headers: H });
+      if (!res.ok) throw new Error();
+      allDocs = await res.json();
+      renderDocs();
+    } catch (e) {
+      document.getElementById('doc-list').innerHTML = '<div style="color:var(--red);padding:1rem;">Could not load documents.</div>';
+    }
+  }
+
+  function renderDocs() {
+    const q = document.getElementById('search').value.toLowerCase().trim();
+    const typeFilter = document.getElementById('filter-type').value;
+    const list = document.getElementById('doc-list');
+    const empty = document.getElementById('empty-state');
+
+    let filtered = allDocs;
+    if (q) {
+      filtered = filtered.filter(d =>
+        (d.tc_booking_ref || '').toLowerCase().includes(q) ||
+        (d.customer_name || '').toLowerCase().includes(q) ||
+        (d.package_title || '').toLowerCase().includes(q) ||
+        (d.filename || '').toLowerCase().includes(q)
+      );
+    }
+    if (typeFilter) {
+      filtered = filtered.filter(d => d.doc_type === typeFilter);
+    }
+
+    if (filtered.length === 0) {
+      list.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    // Show upcoming trip banner
+    const now = new Date();
+    const upcoming = allDocs.find(d => d.departure_date && new Date(d.departure_date) > now);
+    if (upcoming) {
+      const banner = document.getElementById('upcoming-banner');
+      const dep = new Date(upcoming.departure_date).toLocaleDateString();
+      document.getElementById('upcoming-text').textContent =
+        `${upcoming.customer_name || 'Client'} — ${upcoming.package_title || upcoming.tc_booking_ref} (departure ${dep})`;
+      banner.style.display = 'block';
+    }
+
+    list.innerHTML = filtered.map(d => {
+      const icon = d.doc_type === 'voucher' ? '🎫' : d.doc_type === 'itinerary' ? '🗺️' : d.doc_type === 'confirmation' ? '✅' : '📄';
+      const badgeClass = 'badge-' + (d.doc_type || 'other');
+      const dep = d.departure_date ? new Date(d.departure_date).toLocaleDateString() : '';
+      const ret = d.return_date ? new Date(d.return_date).toLocaleDateString() : '';
+      const dateStr = dep ? (ret ? `${dep} → ${ret}` : dep) : '';
+      const size = d.file_size ? (d.file_size < 1024*1024 ? Math.round(d.file_size/1024) + ' KB' : (d.file_size/1024/1024).toFixed(1) + ' MB') : '';
+
+      return `
+        <div class="doc-card">
+          <div class="doc-icon">${icon}</div>
+          <div class="doc-info">
+            <div class="doc-title">${escHtml(d.filename)}</div>
+            <div class="doc-meta">
+              <span class="doc-badge ${badgeClass}">${escHtml(d.doc_type)}</span>
+              <span>Ref: <strong>${escHtml(d.tc_booking_ref)}</strong></span>
+              ${d.customer_name ? '<span>' + escHtml(d.customer_name) + '</span>' : ''}
+              ${d.package_title ? '<span>' + escHtml(d.package_title) + '</span>' : ''}
+              ${dateStr ? '<span>🗓 ' + dateStr + '</span>' : ''}
+              ${size ? '<span>' + size + '</span>' : ''}
+            </div>
+          </div>
+          <div class="doc-actions">
+            <button class="btn-dl" onclick="downloadDoc('${d.id}', '${escAttr(d.filename)}')">⬇ Download</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function escHtml(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  function escAttr(s) { return (s || '').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+  async function downloadDoc(docId, filename) {
+    try {
+      const res = await fetch('/api/travel-documents/' + docId + '/download', { headers: H });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(d.detail || 'Download failed.');
+        return;
+      }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename || 'document.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+    } catch (e) {
+      alert('Download failed: ' + e.message);
+    }
+  }
+
+  document.getElementById('search').addEventListener('input', renderDocs);
+  document.getElementById('filter-type').addEventListener('change', renderDocs);
+
+  loadDocs();
+</script>
+</body>
+</html>

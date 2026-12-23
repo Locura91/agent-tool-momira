@@ -233,6 +233,17 @@
       </div>
       <span class="tool-badge badge-ready">Ready</span>
     </a>
+
+    <!-- 6. Travel Documents -->
+    <a class="tool-card" href="/tool/travel-docs" id="travel-docs-card">
+      <div class="tool-icon">📋</div>
+      <div>
+        <div class="tool-title">Travel Documents</div>
+        <div class="tool-desc">Vouchers, itineraries and confirmations for your bookings — download and share with your clients.</div>
+      </div>
+      <span class="tool-badge badge-ready">Ready</span>
+      <span class="doc-count-badge" id="doc-count-badge" style="display:none;position:absolute;top:10px;right:10px;background:var(--brand);color:#fff;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:10px;"></span>
+    </a>
   </div>
 
   <div class="section-title">Recent generations</div>
@@ -274,6 +285,19 @@
     localStorage.removeItem('sk_token');
     window.location.href = '/';
   });
+
+  // Travel document count badge
+  fetch('/api/travel-documents', { headers })
+    .then(r => r.ok ? r.json() : [])
+    .then(docs => {
+      if (docs.length > 0) {
+        const badge = document.getElementById('doc-count-badge');
+        if (badge) { badge.textContent = docs.length; badge.style.display = 'inline-block'; }
+        // Make the card position: relative for badge positioning
+        const card = document.getElementById('travel-docs-card');
+        if (card) card.style.position = 'relative';
+      }
+    }).catch(() => {});
 </script>
 </body>
 </html>

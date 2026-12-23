@@ -115,7 +115,7 @@ from auth import (
     verify_password,
 )
 from database import get_db, init_db
-from models import Agent, AgencyRegistration, Registration
+from models import Agent, AgencyRegistration, Booking, Registration, TravelDocument
 from schemas import (
     AgentProfile,
     GenerateRequest,
@@ -2940,6 +2940,207 @@ async def admin_set_tc_agency_id(
     reg.tc_agency_id = tc_agency_id.strip()
     await db.commit()
     return {"ok": True, "tc_agency_id": reg.tc_agency_id}
+
+
+# --------------------------------------------------------------------------
+# Travel Documents — internal push API + agent-facing list/download
+# --------------------------------------------------------------------------
+
+_INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY", "")
+
+
+def _verify_internal_key(request: Request):
+    key = request.headers.get("X-Internal-Key", "")
+    if not _INTERNAL_API_KEY or key != _INTERNAL_API_KEY:
+        raise HTTPException(status_code=403, detail="Invalid internal API key.")
+
+
+@app.post("/internal/travel-documents")
+async def push_travel_document(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Called by the TC tool to register a travel document for an agency's booking.
+
+    Accepts JSON:
+      {
+        "tc_booking_ref": "BNR-1021",
+        "filename": "voucher-BNR-1021.pdf",
+        "doc_type": "voucher",          # voucher | itinerary | confirmation | other
+        "r2_url": "https://...",        # R2 public URL (preferred)
+        "file_base64": "...",           # OR base64-encoded file content (fallback)
+        "package_title": "...",         # optional
+        "customer_name": "...",         # optional
+        "departure_date": "2026-03-15", # optional ISO date
+        "return_date": "2026-03-22",    # optional ISO date
+      }
+    """
+    _verify_internal_key(request)
+    body = await request.json()
+
+    ref = (body.get("tc_booking_ref") or "").strip()
+    if not ref:
+        raise HTTPException(status_code=400, detail="tc_booking_ref is required.")
+    filename = (body.get("filename") or "document.pdf").strip()
+
+    # Find the agent who owns this booking
+    result = await db.execute(
+        select(Booking).where(Booking.tc_booking_ref == ref)
+    )
+    booking = result.scalar_one_or_none()
+
+    if not booking:
+        # Try matching by agency name in TC bookings (the agent might not have
+        # the booking in their local DB yet — look up by tc_agency_id)
+        # For now, require the booking to exist
+        raise HTTPException(
+            status_code=404,
+            detail=f"No booking found with ref '{ref}'. The booking must exist in the agent tool first.",
+        )
+
+    agent_id = booking.agent_id
+
+    # Parse dates
+    dep_date = None
+    ret_date = None
+    for field, raw in [("departure_date", body.get("departure_date")),
+                       ("return_date", body.get("return_date"))]:
+        if raw:
+            from datetime import datetime as _dt, timezone as _tz
+            for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%SZ"):
+                try:
+                    parsed = _dt.strptime(str(raw)[:19], fmt)
+                    if field == "departure_date":
+                        dep_date = parsed.replace(tzinfo=_tz.utc)
+                    else:
+                        ret_date = parsed.replace(tzinfo=_tz.utc)
+                    break
+                except ValueError:
+                    continue
+
+    # Build file_data from base64 if no R2 URL
+    r2_url = (body.get("r2_url") or "").strip() or None
+    file_data = None
+    if not r2_url and body.get("file_base64"):
+        mime = "application/pdf" if filename.lower().endswith(".pdf") else "application/octet-stream"
+        file_data = f"data:{mime};base64,{body['file_base64']}"
+
+    if not r2_url and not file_data:
+        raise HTTPException(status_code=400, detail="Either r2_url or file_base64 is required.")
+
+    doc = TravelDocument(
+        agent_id=agent_id,
+        tc_booking_ref=ref,
+        package_title=(body.get("package_title") or booking.package_title or "").strip() or None,
+        doc_type=(body.get("doc_type") or "voucher").strip(),
+        filename=filename,
+        file_size=body.get("file_size"),
+        r2_url=r2_url,
+        file_data=file_data,
+        customer_name=(body.get("customer_name") or "").strip() or None,
+        departure_date=dep_date,
+        return_date=ret_date,
+    )
+    db.add(doc)
+    await db.commit()
+    return {"ok": True, "document_id": doc.id, "agent_id": agent_id}
+
+
+@app.get("/tool/travel-docs", response_class=HTMLResponse)
+async def travel_docs_page():
+    return FileResponse("static/tool-travel-docs.html", media_type="text/html")
+
+
+@app.get("/api/travel-documents")
+async def list_travel_documents(
+    agent: Agent = Depends(current_agent),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all travel documents for the logged-in agent, newest first."""
+    result = await db.execute(
+        select(TravelDocument)
+        .where(TravelDocument.agent_id == agent.id)
+        .order_by(TravelDocument.created_at.desc())
+    )
+    docs = result.scalars().all()
+    return [
+        {
+            "id": d.id,
+            "tc_booking_ref": d.tc_booking_ref,
+            "package_title": d.package_title,
+            "doc_type": d.doc_type,
+            "filename": d.filename,
+            "file_size": d.file_size,
+            "customer_name": d.customer_name,
+            "departure_date": d.departure_date.isoformat() if d.departure_date else None,
+            "return_date": d.return_date.isoformat() if d.return_date else None,
+            "created_at": d.created_at.isoformat(),
+            "has_file": bool(d.r2_url or d.file_data),
+        }
+        for d in docs
+    ]
+
+
+@app.get("/api/travel-documents/{doc_id}/download")
+async def download_travel_document(
+    doc_id: str,
+    agent: Agent = Depends(current_agent),
+    db: AsyncSession = Depends(get_db),
+):
+    """Download a travel document (PDF). Streams from R2 URL or returns base64 data."""
+    result = await db.execute(
+        select(TravelDocument).where(
+            TravelDocument.id == doc_id,
+            TravelDocument.agent_id == agent.id,
+        )
+    )
+    doc = result.scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    if doc.r2_url:
+        import requests as _requests
+        try:
+            resp = _requests.get(doc.r2_url, timeout=30)
+            resp.raise_for_status()
+            return Response(
+                content=resp.content,
+                media_type="application/pdf",
+                headers={"Content-Disposition": f'attachment; filename="{doc.filename}"'},
+            )
+        except _requests.RequestException as e:
+            raise HTTPException(status_code=502, detail=f"Could not fetch document from storage: {e}")
+
+    if doc.file_data:
+        import base64
+        # Strip data URI prefix: "data:application/pdf;base64,..."
+        raw = doc.file_data
+        if ";base64," in raw:
+            raw = raw.split(";base64,", 1)[1]
+        pdf_bytes = base64.b64decode(raw)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{doc.filename}"'},
+        )
+
+    raise HTTPException(status_code=404, detail="Document file not available.")
+
+
+@app.delete("/api/travel-documents/{doc_id}")
+async def delete_travel_document(
+    doc_id: str,
+    agent: Agent = Depends(current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin-only: delete a travel document."""
+    result = await db.execute(select(TravelDocument).where(TravelDocument.id == doc_id))
+    doc = result.scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    await db.delete(doc)
+    await db.commit()
+    return {"ok": True}
 
 
 # --------------------------------------------------------------------------
